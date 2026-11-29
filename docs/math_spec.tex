@@ -1,0 +1,207 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{hyperref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+
+\title{\textbf{Hardened Mathematical Specification \& Formal Proofs for MFP-TDA}\\
+\large Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology}
+\author{MFP-TDA Phase 0 Theoretical Hardening}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Discrete-Continuous Cubical Formulation}
+
+\subsection{Continuous Image Field and RGB Projection}
+Let $\Omega = [0,1]^2 \subset \R^2$ denote the normalized spatial domain, and let an image be a bounded Lipschitz-regularized sampling $I : \Omega \to [0,1]^C$ on a discrete pixel grid $\Omega_h = \{0, \dots, H-1\} \times \{0, \dots, W-1\}$ with grid spacing $h = \max(1/H, 1/W)$ and $N = HW$ pixels.
+\begin{itemize}
+    \item \textbf{Scalar Intensity Channel ($C=1$ or $C=3$):} For grayscale images ($C=1$), $I_{\text{gray}}(x) = I(x)$. For RGB images ($C=3$), we define deterministic, parameter-free luminance and opponent channels:
+    \begin{equation}
+        I_{\text{lum}}(x) = 0.2126 I_R(x) + 0.7152 I_G(x) + 0.0722 I_B(x),
+    \end{equation}
+    and optionally opponent chromatic fields $I_{\text{rg}}(x) = \frac{1}{2}(I_R(x) - I_G(x) + 1)$, $I_{\text{by}}(x) = \frac{1}{4}(I_R(x) + I_G(x) - 2 I_B(x) + 2) \in [0,1]$. Unless stated otherwise, $f_{\text{int}} = I_{\text{lum}}$, and multi-channel extensions process $\{I_{\text{lum}}, I_{\text{rg}}, I_{\text{by}}\}$ in parallel.
+\end{itemize}
+
+\subsection{2D Cubical Complex}
+We represent $\Omega_h$ as a 2D cubical complex $\mathcal{K}(\Omega_h)$ where each pixel $(r,c)$ corresponds to a top-dimensional 2-cell (elementary square $[r,r+1]\times[c,c+1]$), shared boundaries form 1-cells (edges), and corners form 0-cells (vertices). Given any scalar field $g : \Omega_h \to \R \cup \{+\infty\}$, the lower-star (V-construction / T-construction) cubical extension assigns to every lower-dimensional cell $\tau \in \mathcal{K}(\Omega_h)$ the value
+\begin{equation}
+    \tilde{g}(\tau) = \min_{\sigma \supseteq \tau,\, \dim(\sigma)=2} g(\sigma),
+\end{equation}
+inducing the nested cubical sublevel filtration $\mathcal{K}_t(g) = \{ \tau \in \mathcal{K}(\Omega_h) \mid \tilde{g}(\tau) \le t \}$ for $t \in \R$.
+
+\section{The Three Complementary Filtrations}
+
+\subsection{Channel 1: Bidirectional Intensity Filtration ($F_{\text{int}}$)}
+To capture both dark internal cavities/necrotic cores and bright foreground masses/calcifications symmetrically, we define two scalar filtrations over $[0,1]$:
+\begin{equation}
+    f_{\text{int}}^-(x) = I_{\text{lum}}(x), \qquad f_{\text{int}}^+(x) = 1 - I_{\text{lum}}(x).
+\end{equation}
+Using $\mathcal{K}_t(f_{\text{int}}^-)$ and $\mathcal{K}_t(f_{\text{int}}^+)$ produces persistence diagrams $D_{\text{int}}^{-,(q)}$ and $D_{\text{int}}^{+,(q)}$ for $q \in \{0,1\}$.
+
+\subsection{Channel 2: Soft-Masked Directional Persistent Homology Transform ($F_{\text{dir}}$)}
+\label{sec:fdir}
+Filtering the entire contractible rectangle $\Omega$ by a linear height function $h_\theta(x) = \langle \tilde{x}, v_\theta \rangle$ yields trivial topology ($H_0$ has a single component, $H_1 = \emptyset$). To apply PHT rigorously on cubical grids without discontinuous hard thresholding:
+\begin{enumerate}
+    \item Center and normalize pixel coordinates to $\tilde{x} \in [-1,1]^2$ around the image center (or foreground intensity centroid $\mu_I$).
+    \item Define a smooth soft foreground/edge support weight $s(x) \in [0,1]$ from a sigmoid-smoothed Otsu or quantile level of $I_{\text{lum}}$ (or multi-level threshold masks $S_\tau(I) = \{x \mid I_{\text{lum}}(x) \ge \tau\}$ for $\tau \in \{\tau_1, \tau_2\}$ in the discrete subcomplex mode).
+    \item For $K$ uniformly spaced unit vectors $v_\theta = (\cos \theta, \sin \theta)$ with $\theta_k = \frac{2\pi k}{K}$ ($k=0,\dots,K-1$), define the \emph{soft-masked directional height field}:
+    \begin{equation}
+        f_{\text{dir},\theta}(x) = \langle \tilde{x}, v_\theta \rangle + M \big(1 - s(x)\big),
+        \label{eq:soft_pht}
+    \end{equation}
+    where $M > 2\sqrt{2}$ is a fixed penalty constant (in hard-masked subcomplex mode, $s(x)\in\{0,1\}$ and $M=+\infty$ restricts the cubical complex strictly to the foreground subcomplex $\mathcal{K}(S)$). Because $\langle \tilde{x}, v_\theta \rangle \in [-\sqrt{2}, \sqrt{2}]$, regions with $s(x) \approx 1$ enter early according to directional height, while background regions ($s(x) \approx 0$) enter only at $t \ge M - \sqrt{2}$, cleanly isolating foreground $H_0/H_1$ directional persistence.
+\end{enumerate}
+
+\subsection{Channel 3: Regularized Structure-Tensor Coherence Filtration ($F_{\text{curv}}$)}
+To capture fibrous spiculations, boundary curvature, and anisotropic micro-defects independently of absolute brightness:
+\begin{enumerate}
+    \item Let $G_\rho$ be a normalized 2D Gaussian smoothing kernel of scale $\rho > 0$ (truncated or periodic/reflective boundary). Compute smoothed spatial gradients $\nabla_\rho I_c = (\nabla G_\rho) * I_c$ for each channel $c \in \{1,\dots,C\}$, and form the multi-channel structure tensor:
+    \begin{equation}
+        J_\rho(x) = G_{\rho_w} * \left( \sum_{c=1}^C \nabla_\rho I_c(x) \nabla_\rho I_c(x)^\top \right) = \begin{pmatrix} J_{11}(x) & J_{12}(x) \\ J_{12}(x) & J_{22}(x) \end{pmatrix} \succeq 0.
+    \end{equation}
+    \item Let $\lambda_1(x) \ge \lambda_2(x) \ge 0$ be the eigenvalues of $J_\rho(x)$:
+    \begin{equation}
+        \lambda_{1,2}(x) = \frac{1}{2}\Big( \operatorname{tr}(J_\rho(x)) \pm \sqrt{(\Delta J(x))^2 + 4 J_{12}(x)^2} \Big), \quad \Delta J = J_{11} - J_{22}.
+    \end{equation}
+    \item Fix a stabilizer $\varepsilon > 0$. Define the regularized coherence-strength scalar field:
+    \begin{equation}
+        \kappa_{\rho,\varepsilon}(x) = \frac{\lambda_1(x) - \lambda_2(x)}{\lambda_1(x) + \lambda_2(x) + \varepsilon} \cdot \sqrt{\lambda_1(x) + \varepsilon_0} \quad (\varepsilon_0 \ge 0),
+        \label{eq:kappa}
+    \end{equation}
+    and normalize to $[0,1]$ via the monotone bounded transform $f_{\text{curv}}(x) = 1 - \tanh(\kappa_{\rho,\varepsilon}(x)) \in (0,1]$ so high-coherence ridges/spiculations enter first in the cubical sublevel filtration. Note that $\varepsilon > 0$ prevents division-by-zero instability in flat regions, and $\abs{\frac{d}{du}\tanh(u)} \le 1$ preserves the Lipschitz bound.
+\end{enumerate}
+
+\subsection{Channel 4: Radon-Sliced Coupled Intensity-Curvature Filtration ($F_{\text{coupled}}$)}
+Decoupled 1D channels cannot resolve \emph{which} intensity cavity carries high boundary curvature (the intensity--curvature binding problem). To capture joint intensity--curvature topology in $O(N\log N)$ time without the $O(N^2\text{--}N^3)$ overhead of full 2-parameter persistence modules, we evaluate affine Radon slices across $\lambda \in \Lambda_{\text{rays}} \subset (0,1)$ (default $\Lambda_{\text{rays}} = \{0.25, 0.50, 0.75\}$):
+\begin{equation}
+    f_{\text{coupled},\lambda}^\pm(x) = (1 - \lambda) f_{\text{int}}^\pm(x) + \lambda f_{\text{curv}}(x).
+    \label{eq:coupled}
+\end{equation}
+
+\section{Vectorization, Rotation-Invariant PHT Pooling, and Prototypes}
+
+For each channel $m$ and homology degree $q \in \{0,1\}$, a persistence diagram $D_m^{(q)} = \{(b_i, d_i)\}$ (truncating infinite death times at the filtration ceiling $T_{\max}$) is mapped to:
+\begin{itemize}
+    \item \textbf{Persistence Landscapes:} $\Lambda_i(t) = \max(0, \min(t - b_i, d_i - t))$, $\lambda_k(t) = \text{k-th largest}_{i} \Lambda_i(t)$ for $k=1,\dots,K_L$, discretized on $T$ uniform points $t_1,\dots,t_T$. Because landscapes lie in the separable Banach space $L^2(\R \times \N)$ (after truncation), the empirical class Fr\'echet mean is simply $\bar{\Lambda}_y = \frac{1}{|C_y|} \sum_{i \in C_y} \Lambda_i$.
+    \item \textbf{Weighted Persistence Images:} Map $(b,d) \mapsto (b, p=d-b)$ with smooth weight $w(p) = \arctan(\alpha p^\gamma)$ ($w(0)=0$) and evaluate $\sum_i w(p_i) G_\sigma(z - (b_i, p_i))$ on an $r \times r$ grid.
+    \item \textbf{Rotation-Invariant Angular DFT Pooling for $F_{\text{dir}}$:} Let $\Phi_{\theta_k}(I) \in \R^d$ be the vectorized landscape/image of direction $\theta_k = 2\pi k / K$. Viewing $k \mapsto \Phi_{\theta_k}(I)$ as a $K$-periodic vector-valued signal on $\Z_K$, define its component-wise 1D Discrete Fourier Transform magnitude:
+    \begin{equation}
+        \widehat{\Phi}^{\text{inv}}_{\text{dir}}(I)[u] = \abs{ \sum_{k=0}^{K-1} \Phi_{\theta_k}(I) \, e^{-2\pi i u k / K} }, \qquad u = 0, 1, \dots, \lfloor K/2 \rfloor.
+    \end{equation}
+    This discards global angular phase (achieving exact discrete $SO(2)$ rotation invariance) while preserving relative angular morphology across directions.
+\end{itemize}
+
+\section{Formal Theoretical Guarantees}
+
+\begin{theorem}[Channel-Wise Noise Stability and Lipschitz Robustness]
+\label{thm:noise}
+Let $I, I' : \Omega_h \to [0,1]^C$ be images with perturbation $\xi = I' - I$ satisfying $\norm{\xi}_\infty \le \delta$. Let $d_B$ denote the bottleneck distance between cubical persistence diagrams. Then:
+\begin{enumerate}
+    \item \textbf{Intensity Stability:} For $F_{\text{int}}^\pm$ (using $I_{\text{lum}}$),
+    \begin{equation}
+        d_B\big(D_{\text{int}}^\pm(I), D_{\text{int}}^\pm(I')\big) \le \norm{I'_{\text{lum}} - I_{\text{lum}}}_\infty \le \delta.
+    \end{equation}
+    \item \textbf{Soft-Masked Directional Stability:} If the soft support $s(x) = \sigma_\beta(I_{\text{lum}}(x) - \tau)$ has Lipschitz constant $L_s = \beta/4$, then for every angle $\theta$:
+    \begin{equation}
+        d_B\big(D_{\text{dir},\theta}(I), D_{\text{dir},\theta}(I')\big) \le M L_s \delta = \frac{M\beta}{4}\delta.
+    \end{equation}
+    \item \textbf{Structure-Tensor Coherence Stability:} Let $\nabla_\rho G$ satisfy $\norm{\nabla G_\rho}_1 = C_\rho / \rho < \infty$ and $\norm{G_{\rho_w}}_1 = 1$, and set $\varepsilon > 0, \varepsilon_0 > 0$ in \eqref{eq:kappa}. Then there exists an explicit constant $C_{\text{curv}}(\rho, \varepsilon, \varepsilon_0, C) < \infty$ depending only on $(\rho, \varepsilon, \varepsilon_0, C)$ (independent of grid size $N$) such that
+    \begin{equation}
+        d_B\big(D_{\text{curv}}(I), D_{\text{curv}}(I')\big) \le C_{\text{curv}}(\rho, \varepsilon, \varepsilon_0, C) \, \delta.
+    \end{equation}
+    \item \textbf{Coupled Radon-Slice Stability:} By linearity of \eqref{eq:coupled} and convexity of $(1-\lambda)+\lambda=1$,
+    \begin{equation}
+        d_B\big(D_{\text{coupled},\lambda}^\pm(I), D_{\text{coupled},\lambda}^\pm(I')\big) \le \big((1-\lambda) + \lambda C_{\text{curv}}\big)\delta.
+    \end{equation}
+    \item \textbf{Persistence Landscape Stability:} For every channel $m$ and landscape layer $k$, $\norm{\lambda_{m,k}(I) - \lambda_{m,k}(I')}_\infty \le d_B(D_m(I), D_m(I')) \le C_m \delta$, and the weighted concatenated landscape satisfies $\norm{\Lambda_{\text{MFP}}(I) - \Lambda_{\text{MFP}}(I')}_\infty \le \left(\sum_m w_m C_m\right) \delta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By the Stability Theorem for cubical lower-star filtrations (Cohen-Steiner et al., 2007; Wagner et al., 2012), $d_B(D(f), D(g)) \le \norm{\tilde{f} - \tilde{g}}_\infty = \norm{f - g}_\infty$. Since $I_{\text{lum}}$ is a convex combination of RGB channels ($0.2126 + 0.7152 + 0.0722 = 1$), $\norm{I'_{\text{lum}} - I_{\text{lum}}}_\infty \le \norm{\xi}_\infty \le \delta$.
+
+(2) In \eqref{eq:soft_pht}, $\langle \tilde{x}, v_\theta \rangle$ does not depend on $I$, so $|f_{\text{dir},\theta}(I')(x) - f_{\text{dir},\theta}(I)(x)| = M |s(I'(x)) - s(I(x))| \le M L_s \delta$. Applying cubical stability yields $d_B \le M L_s \delta$.
+
+(3) Since $I_c \in [0,1]$, Young's convolution inequality gives $\norm{\nabla_\rho I_c}_\infty \le \norm{\nabla G_\rho}_1 \norm{I_c}_\infty \le \frac{C_\rho}{\rho}$ and $\norm{\nabla_\rho (I'_c - I_c)}_\infty \le \frac{C_\rho}{\rho} \delta$. Using $a a^\top - b b^\top = (a-b)a^\top + b(a-b)^\top$ and $\norm{G_{\rho_w}}_1 = 1$, the matrix difference in spectral/Frobenius norm satisfies
+\[
+\norm{J_\rho(I')(x) - J_\rho(I)(x)}_2 \le \frac{2 C C_\rho^2}{\rho^2} \delta.
+\]
+By Weyl's eigenvalue perturbation theorem for symmetric $2\times 2$ matrices, $|\lambda_j(I') - \lambda_j(I)| \le \norm{J_\rho(I') - J_\rho(I)}_2$ for $j \in \{1,2\}$. On the bounded domain $\lambda_1 \ge \lambda_2 \ge 0$, the map $(\lambda_1, \lambda_2) \mapsto \frac{\lambda_1 - \lambda_2}{\lambda_1 + \lambda_2 + \varepsilon} \sqrt{\lambda_1 + \varepsilon_0}$ is $C^1$ with uniformly bounded partial derivatives (bounded by $O(\varepsilon^{-1}\sqrt{\varepsilon_0 + \Lambda_{\max}} + \varepsilon_0^{-1/2})$ since $\lambda_1 \le \Lambda_{\max} := C C_\rho^2 / \rho^2$). Hence $\norm{\kappa_{\rho,\varepsilon}(I') - \kappa_{\rho,\varepsilon}(I)}_\infty \le C_{\text{curv}} \delta$, and cubical stability gives the bound.
+
+(4) Bubenik (2015) proved $\norm{\lambda_k(D_1) - \lambda_k(D_2)}_\infty \le d_B(D_1, D_2)$. Taking the weighted sum over channels completes the proof.
+\end{proof}
+
+\begin{theorem}[Exact Continuous Invariance, $SO(2)$ Rotation Invariance, and Elastic Warp Bounds]
+\label{thm:deform}
+Let $\varphi : \Omega \to \Omega$ be a bijection and denote the warped image by $I_\varphi = I \circ \varphi^{-1}$.
+\begin{enumerate}
+    \item \textbf{Continuous $F_{\text{int}}$ Homeomorphism Invariance:} In the continuous domain $\Omega$, for any homeomorphism $\varphi : \Omega \to \Omega$, the sublevel and superlevel sets satisfy $\varphi(\{x \mid I(x) \le t\}) = \{y \mid I_\varphi(y) \le t\}$, inducing isomorphic persistence modules and exact equality $D_{\text{int}}^\pm(I_\varphi) = D_{\text{int}}^\pm(I)$. On a discrete grid of spacing $h$ with $L$-Lipschitz continuous field $I$, discretization error satisfies $d_B(D_{\text{int}}^{\pm,\text{grid}}(I), D_{\text{int}}^{\pm,\text{cont}}(I)) \le \sqrt{2} L h$.
+    \item \textbf{Discrete $SO(2)$ Rotation Equivariance \& Invariance of $F_{\text{dir}}$:} Let $R_\psi$ be a rotation by angle $\psi = 2\pi m / K$ ($m \in \Z$) around the centroid $\mu_I$ with foreground support $S(I_\psi) = R_\psi S(I)$. Then the directional diagrams permute cyclically: $D_{\text{dir},\theta_k}(I_{R_\psi}) = D_{\text{dir},\theta_{k-m \bmod K}}(I)$. Consequently, the DFT angular magnitude vector $\widehat{\Phi}^{\text{inv}}_{\text{dir}}$ is strictly invariant: $\widehat{\Phi}^{\text{inv}}_{\text{dir}}(I_{R_\psi}) = \widehat{\Phi}^{\text{inv}}_{\text{dir}}(I)$.
+    \item \textbf{Elastic $C^1$-Diffeomorphism Stability for $F_{\text{dir}}$ and $F_{\text{curv}}$:} Suppose $\varphi$ is a $C^1$-diffeomorphism with bounded displacement $\norm{\varphi(x) - x}_\infty \le \eta_0$ and bounded Jacobian distortion $\norm{D\varphi(x)^{-1} - \mathrm{Id}}_2 \le \eta_1 < 1$. Then:
+    \begin{itemize}
+        \item $d_B\big(D_{\text{dir},\theta}(I_\varphi), D_{\text{dir},\theta}(I)\big) \le \eta_0$ (under foreground-preserving $s(I_\varphi) = s(I) \circ \varphi^{-1}$), because $\varphi$ maps sublevel topologies identically while shifting height values by at most $\abs{\langle \varphi(x) - x, v_\theta \rangle} \le \sqrt{2}\eta_0$.
+        \item For $F_{\text{curv}}$ (evaluated in the continuous limit before resampling), since $\nabla(I \circ \varphi^{-1}) = (D\varphi^{-\top} \nabla I) \circ \varphi^{-1}$, the structure tensor eigenvalues perturb by $O(\eta_1)$, yielding $d_B(D_{\text{curv}}(I_\varphi), D_{\text{curv}}(I)) \le C' \eta_1 + O(h)$.
+    \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+Theorem~\ref{thm:deform} replaces naive blanket invariance claims with exact, falsifiable statements: intensity topology is homeomorphism-invariant, DFT-PHT is rotation-invariant and displacement-bounded, and curvature persistence is Lipschitz-stable under bounded-strain elastic warps.
+\end{remark}
+
+\begin{theorem}[Constructive Discriminative Completeness]
+\label{thm:completeness}
+There exist explicit pairs of binary/grayscale 2D images $(I_A, I_B)$ on $\Omega_h$ ($H,W \ge 16$) that are indistinguishable by:
+\begin{enumerate}
+    \item \textbf{Histogram + $3\times 3$ Patch + Single-Intensity TDA Indistinguishability, Separated by $F_{\text{dir}}$:} Let $I_A$ and $I_B$ consist of a bright outer annulus ($s=1$) containing a smaller dark hole near the top ($y > 0$) versus near the bottom ($y < 0$), placed symmetrically inside the annulus interior with identical pixel counts, identical $3\times 3$ patch multisets, and identical intensity histograms. Then $D_{\text{int}}^\pm(I_A) = D_{\text{int}}^\pm(I_B)$, whereas for $\theta = \pi/2$ ($v_{\pi/2} = (0,1)$), the birth/death height coordinates of the $H_1$ hole differ by the vertical offset $\Delta y > 0$, giving $d_B(D_{\text{dir},\pi/2}(I_A), D_{\text{dir},\pi/2}(I_B)) \ge \Delta y / 2 > 0$.
+    \item \textbf{Smooth vs.\ Spiculated Contour Separated by $F_{\text{curv}}$:} Let $I_A$ be a smooth disk of radius $R$ and $I_B$ be a star-shaped spiculated lesion of matched area and grayscale range with $m \ge 6$ thin radial spicules of angular coherence $\kappa \approx 1$. While $F_{\text{int}}$ produces one dominant $H_0$ component with identical max persistence for both, $F_{\text{curv}}$ resolves $m$ distinct persistent $H_0$ peaks in $\kappa_{\rho,\varepsilon}(I_B)$ along the spicule ridges compared to the uniform ring of $I_A$, yielding $W_1(D_{\text{curv}}^{(0)}(I_A), D_{\text{curv}}^{(0)}(I_B)) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Computational and Prototype Memory Complexity]
+\label{thm:complexity}
+On an $N = H \times W$ pixel grid, the cubical complex $\mathcal{K}(\Omega_h)$ contains $N$ 2-cells, $2N + H + W$ 1-cells, and $(H+1)(W+1)$ 0-cells ($\approx 4N$ total cells).
+\begin{enumerate}
+    \item Sorting cell values takes $O(N \log N)$ time, and cubical Morse-reduced boundary matrix reduction runs in empirical near-linear time $O(N \alpha(N))$ for $H_0$ (union-find) and $O(N \log N)$–$O(N^\omega)$ worst case (near-linear on planar 2D grids via Alexander duality) per filtration channel, across $M = 3 + K$ channels total.
+    \item For $C_{\text{cls}}$ classes, $M$ channels, $K_L$ landscape layers, and $T$ grid samples, the Topological Prototype Memory (TP-MC) occupies exactly $O(C_{\text{cls}} \cdot M_{\text{feat}} \cdot K_L \cdot T)$ floats—strictly $O(1)$ with respect to training set size $n_{\text{train}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Resolution-Independent Rademacher Generalization Bound for Prototype Memory]
+\label{thm:generalization}
+Let $\mathcal{F}_{\text{TP}} = \{ x \mapsto \min_{y} \norm{\Lambda(x) - \mu_y}_{L^2_w} \}$ denote the multi-class Topological Prototype Memory family with normalized landscape representations $\norm{\Lambda(x)}_2 \le R_\Lambda$ and prototypes $\norm{\mu_y}_2 \le R_\Lambda$ over $C_{\text{cls}}$ classes, trained on $n$ i.i.d.\ samples with margin $\gamma_{\text{margin}} > 0$ on the ramp loss $\ell_{\gamma_{\text{margin}}}$. Then with probability at least $1 - \zeta$, the generalization gap satisfies
+\begin{equation}
+    R(h) - \widehat{R}_{\gamma_{\text{margin}}}(h) \le \frac{4 C_{\text{cls}} R_\Lambda^2}{\gamma_{\text{margin}} \sqrt{n}} + \sqrt{\frac{\ln(1/\zeta)}{2n}},
+\end{equation}
+which depends only on $(C_{\text{cls}}, R_\Lambda, \gamma_{\text{margin}}, n)$ and is \textbf{strictly independent of image grid resolution $N = H \times W$}.
+\end{theorem}
+
+\begin{proof}
+Each class discriminant score $s_y(x) = -\norm{\Lambda(x) - \mu_y}_2^2 = 2\langle \Lambda(x), \mu_y \rangle - \norm{\mu_y}_2^2 - \norm{\Lambda(x)}_2^2$ differs across classes only by the affine linear functional $2\langle \Lambda(x), \mu_y \rangle - \norm{\mu_y}_2^2$. Since $\norm{\Lambda(x)}_2 \le R_\Lambda$ and $\norm{\mu_y}_2 \le R_\Lambda$, the single-class Rademacher complexity of $\{x \mapsto \langle \Lambda(x), \mu_y \rangle\}$ on $n$ samples is bounded by $R_\Lambda^2 / \sqrt{n}$ by Cauchy--Schwarz and Khintchine's inequality. Applying Ledoux--Talagrand contraction for the $1/\gamma_{\text{margin}}$-Lipschitz margin ramp loss across $C_{\text{cls}}$ classes and McDiarmid's concentration inequality yields the stated bound, free of $N$.
+\end{proof}
+
+\begin{theorem}[Coupled Intensity--Curvature Binding Separation]
+\label{thm:binding}
+There exist image pairs $(I_A, I_B)$ with two disjoint structural motifs—one dark low-intensity cavity ($I \approx 0$) and one bright high-intensity nodule ($I \approx 1$)—such that in $I_A$ the dark cavity carries a high-coherence spiculated boundary ($\kappa$ high, $f_{\text{curv}}$ small) while the bright nodule has a smooth boundary, whereas in $I_B$ the boundary roughness is swapped onto the bright nodule while preserving the exact multiset of decoupled intensity values and decoupled coherence values. Consequently, $D_{\text{int}}^\pm(I_A) = D_{\text{int}}^\pm(I_B)$ and $D_{\text{curv}}(I_A) = D_{\text{curv}}(I_B)$, yet along the coupled slice $\lambda = 0.5$, the joint sublevel birth of the spiculated dark cavity in $I_A$ occurs strictly earlier than any cavity in $I_B$, giving $d_B\big(D_{\text{coupled},0.5}^-(I_A), D_{\text{coupled},0.5}^-(I_B)\big) > 0$.
+\end{theorem}
+
+\begin{proof}
+Let $M_1$ (spiculated ring of coherence value $c_{\text{high}}$ so $f_{\text{curv}} = 1 - \tanh(c_{\text{high}}) = u_1$) and $M_2$ (smooth ring of lower coherence so $f_{\text{curv}} = u_2 > u_1$) be two topologically identical rings (each enclosing a single $H_1$ loop) with equal interior areas and background $f_{\text{int}}^- = 0.5, f_{\text{curv}} = 1$. In $I_A$, assign interior/rim intensity $a_{\text{dark}} = 0.1$ to $M_1$ and $a_{\text{bright}} = 0.9$ to $M_2$; in $I_B$, swap the intensity assignments so $M_1$ has $0.9$ and $M_2$ has $0.1$. Because $M_1$ and $M_2$ lie in separated background regions, the decoupled sublevel/superlevel diagrams $D_{\text{int}}^\pm$ and $D_{\text{curv}}$ see the exact same multisets of persistence pairs in $I_A$ and $I_B$. Under $f_{0.5}^- = 0.5 f_{\text{int}}^- + 0.5 f_{\text{curv}}$, however, the loop birth values are $\{\tfrac{1}{2}(0.1+u_1), \tfrac{1}{2}(0.9+u_2)\}$ in $I_A$ versus $\{\tfrac{1}{2}(0.9+u_1), \tfrac{1}{2}(0.1+u_2)\}$ in $I_B$. Because $u_1 < u_2$ and $0.1 < 0.9$, the minimal birth time differs strictly by $\tfrac{1}{2}(u_2 - u_1) > 0$, yielding $d_B \ge \tfrac{1}{2}\min(u_2 - u_1, 0.8) > 0$.
+\end{proof}
+
+\end{document}

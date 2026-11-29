@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use MFP-TDA in your research, please cite it using these metadata."
+title: "MFP-TDA: Pure Topological 2D Image Classification via Multi-Filtration Persistent Homology"
+type: software
+authors:
+  - family-names: "TICV Research Team"
+    given-names: "MFP-TDA"
+version: "0.1.0"
+date-released: "2026-11-25"
+license: "MIT"
+keywords:
+  - "topological data analysis"
+  - "persistent homology"
+  - "cubical complex"
+  - "persistent homology transform"
+  - "medical image classification"

@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\caption{Multi-domain 5-fold stratified CV performance (macro-AUROC $\pm$ std) across seven datasets. Best mean score per dataset is bolded.}
+\label{tab:main_benchmark}
+\scriptsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccccr}
+\toprule
+Method & Breast & Derma & EuroSAT & F-MNIST & Path & Pneumo & Retina & Avg Params \\
+\midrule
+HOG-SVM & \textbf{0.840}$\pm$0.036 & 0.649$\pm$0.046 & 0.899$\pm$0.010 & \textbf{0.986}$\pm$0.004 & 0.787$\pm$0.016 & \textbf{0.982}$\pm$0.008 & 0.710$\pm$0.021 & 1,007,032 \\
+LBP-RF & 0.731$\pm$0.046 & 0.697$\pm$0.042 & 0.931$\pm$0.009 & 0.889$\pm$0.013 & 0.886$\pm$0.013 & 0.897$\pm$0.025 & 0.646$\pm$0.022 & 58,162 \\
+Single-TDA & 0.725$\pm$0.058 & 0.558$\pm$0.060 & 0.901$\pm$0.011 & 0.694$\pm$0.019 & 0.851$\pm$0.018 & 0.863$\pm$0.020 & 0.575$\pm$0.032 & 3,078 \\
+WECT & 0.681$\pm$0.045 & 0.586$\pm$0.037 & 0.806$\pm$0.016 & 0.836$\pm$0.021 & 0.771$\pm$0.015 & 0.908$\pm$0.022 & 0.574$\pm$0.033 & 1,775 \\
+SLIC-GAT & 0.667$\pm$0.043 & 0.725$\pm$0.034 & 0.847$\pm$0.019 & 0.830$\pm$0.016 & 0.785$\pm$0.032 & 0.880$\pm$0.036 & 0.682$\pm$0.029 & 1,858 \\
+ResNet-18 & 0.815$\pm$0.065 & 0.724$\pm$0.048 & \textbf{0.945}$\pm$0.004 & 0.972$\pm$0.006 & 0.903$\pm$0.013 & \textbf{0.982}$\pm$0.011 & 0.705$\pm$0.039 & 11,179,810 \\
+MobileNetV3 & 0.509$\pm$0.009 & 0.537$\pm$0.083 & 0.506$\pm$0.023 & 0.583$\pm$0.098 & 0.526$\pm$0.074 & 0.499$\pm$0.029 & 0.485$\pm$0.045 & 1,524,445 \\
+ViT-Tiny & 0.692$\pm$0.063 & 0.759$\pm$0.015 & 0.905$\pm$0.016 & 0.900$\pm$0.014 & 0.904$\pm$0.015 & 0.928$\pm$0.018 & 0.727$\pm$0.013 & 2,720,537 \\
+\midrule
+MFP-TDA (RBF-SVM) & 0.833$\pm$0.052 & \textbf{0.820}$\pm$0.030 & 0.942$\pm$0.009 & 0.925$\pm$0.009 & \textbf{0.945}$\pm$0.010 & 0.956$\pm$0.015 & \textbf{0.731}$\pm$0.019 & 2,432,468 \\
+MFP-TDA (SparseMLP) & 0.826$\pm$0.041 & 0.659$\pm$0.049 & 0.927$\pm$0.008 & 0.908$\pm$0.013 & 0.904$\pm$0.008 & 0.960$\pm$0.013 & 0.628$\pm$0.022 & 33,378 \\
+MFP-TDA (TPMC) & 0.752$\pm$0.044 & 0.750$\pm$0.024 & 0.916$\pm$0.011 & 0.734$\pm$0.026 & 0.869$\pm$0.017 & 0.908$\pm$0.029 & 0.661$\pm$0.025 & 121,691 \\
+MFP-TDA (TPMC++) & 0.764$\pm$0.045 & 0.737$\pm$0.037 & 0.896$\pm$0.010 & 0.759$\pm$0.022 & 0.850$\pm$0.020 & 0.955$\pm$0.017 & 0.627$\pm$0.024 & 121,691 \\
+\bottomrule
+\end{tabular*}
+\end{table*}

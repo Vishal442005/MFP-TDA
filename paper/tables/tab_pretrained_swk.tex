@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Supplementary comparison against SWK-SVM, ImageNet-pretrained ResNet-18, and Hybrid ResNet-18+MFP-TDA (5-fold AUROC / Acc).}
+\label{tab:pretrained_swk}
+\scriptsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc}
+\toprule
+Method & Breast & Derma & Pneumo & Retina \\
+\midrule
+SWK-SVM & 0.808 / 0.783 & 0.747 / 0.680 & 0.958 / 0.895 & 0.654 / 0.480 \\
+MFP-TDA (TPMC++) & 0.764 / 0.674 & 0.737 / 0.437 & 0.955 / 0.880 & 0.627 / 0.433 \\
+Pretrained-ResNet18 & 0.895 / 0.842 & 0.803 / 0.601 & 0.987 / 0.944 & 0.718 / 0.449 \\
+Hybrid (ResNet18+TDA) & 0.909 / 0.865 & 0.861 / 0.624 & 0.989 / 0.948 & 0.743 / 0.509 \\
+\bottomrule
+\end{tabular*}
+\end{table*}

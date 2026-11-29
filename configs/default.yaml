@@ -1,0 +1,57 @@
+seed: 42
+seeds: [42, 123, 456, 789, 2026]
+n_folds: 5
+n_jobs: -1
+
+paths:
+  data_dir: data
+  cache_dir: features_cache
+  results_dir: results
+  checkpoints_dir: checkpoints
+
+filtrations:
+  rgb_mode: opponent  # luminance | opponent
+  sigma_pre: 0.85
+  pht:
+    n_angles: 16
+    soft_mask_beta: 12.0
+    soft_mask_penalty: 4.0
+    dft_rotation_invariant: true
+    threshold_mode: otsu  # otsu | quantile_50
+  curvature:
+    rho_grad: 1.5
+    rho_window: 2.0
+    eps: 1.0e-4
+    eps0: 1.0e-6
+    kappa_gain: 4.0
+  coupled:
+    lambdas: [0.25, 0.50, 0.75]
+
+persistence:
+  homology_dims: [0, 1]
+  min_persistence: 0.015
+
+vectorization:
+  mode: landscape+pi
+  landscape:
+    n_layers: 5
+    resolution: 40
+  persistence_image:
+    grid_size: 16
+    sigma: 0.05
+    alpha: 5.0
+    gamma: 2.0
+
+classifiers:
+  tpmc:
+    metric: l2
+    temperature: 1.0
+  swk_svm:
+    n_slices: 32
+    C: 1.0
+  sparse_mlp:
+    hidden_dim: 64
+    dropout: 0.2
+    l1_lambda: 1.0e-4
+    epochs: 100
+    lr: 1.0e-3
