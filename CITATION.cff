@@ -3,11 +3,14 @@ message: "If you use MFP-TDA in your research, please cite it using these metada
 title: "MFP-TDA: Pure Topological 2D Image Classification via Multi-Filtration Persistent Homology"
 type: software
 authors:
-  - family-names: "TICV Research Team"
-    given-names: "MFP-TDA"
-version: "0.1.0"
-date-released: "2026-11-25"
+  - family-names: "Chandel"
+    given-names: "Vishal"
+    email: "chandelvishal445@gmail.com"
+    affiliation: "Department of Electronics and Communication Engineering, Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi, Himachal Pradesh, India"
+version: "1.0.0"
+date-released: "2026-12-01"
 license: "MIT"
+repository-code: "https://github.com/Vishal442005/MFP-TDA"
 keywords:
   - "topological data analysis"
   - "persistent homology"

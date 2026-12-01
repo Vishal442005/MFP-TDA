@@ -1,0 +1,7 @@
+Declaration of Competing Interests
+
+Manuscript Title: Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology
+Author: Vishal Chandel (chandelvishal445@gmail.com)
+Affiliation: Department of Electronics and Communication Engineering, Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi, Himachal Pradesh, India
+
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.

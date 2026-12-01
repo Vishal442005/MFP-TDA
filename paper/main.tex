@@ -27,8 +27,12 @@
 
 \title{Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology}
 
-\author[inst1]{MFP-TDA Research Group}
-\affiliation[inst1]{organization={TICV Topological Computer Vision Laboratory},
+\author[inst1]{Vishal Chandel\corref{cor1}}
+\cortext[cor1]{Corresponding author.}
+\ead{chandelvishal445@gmail.com}
+\affiliation[inst1]{organization={Department of Electronics and Communication Engineering, Jawaharlal Nehru Government Engineering College},
+            city={Sundernagar},
+            state={Mandi, Himachal Pradesh},
             country={India}}
 
 \begin{abstract}
@@ -244,6 +248,15 @@ Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablatio
 \label{sec:conclusion}
 
 We introduced MFP-TDA, a box-free, convolution-free framework combining bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds, while cross-domain evaluations across medical, remote-sensing, and natural benchmarks demonstrate strong accuracy, label efficiency, calibration, and zero-shot corruption resilience with orders-of-magnitude fewer trainable parameters than convolutional and transformer backbones.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Vishal Chandel:} Conceptualization, Methodology, Formal analysis, Software, Validation, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+All datasets used in this study (\texttt{MedMNIST v2}, \texttt{EuroSAT}, and \texttt{Fashion-MNIST}) are publicly available. The complete source code, mathematical proofs, experimental configurations, and reproducibility scripts are openly available at \url{https://github.com/Vishal442005/MFP-TDA}.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
