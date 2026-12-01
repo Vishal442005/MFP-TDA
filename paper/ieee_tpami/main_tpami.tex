@@ -11,7 +11,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../figures/}}
 
@@ -73,13 +73,13 @@ To resolve all three challenges without any learned convolutional kernels, bound
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Cubical Persistent Homology and Vectorizations}
+\subsection{Cubical Persistent Homology and Vectorizations}
 Cubical complexes naturally model raster 2D/3D grids without triangulation overhead~\cite{wagner2012efficient,maria2014gudhi}. Because raw diagram multisets equipped with bottleneck or Wasserstein metrics~\cite{cohen2007stability} cannot be fed directly to linear predictors without expensive pairwise Gram matrices such as the Sliced Wasserstein Kernel (SWK)~\cite{carriere2017sliced}, Banach/Hilbert representations---notably Persistence Landscapes~\cite{bubenik2015statistical} and Persistence Images~\cite{adams2017persistence}---enable linear Fr\'echet averaging and fast Euclidean/inner-product inference.
 
-\paragraph{Directional and Euler Characteristic Transforms}
+\subsection{Directional and Euler Characteristic Transforms}
 The Persistent Homology Transform (PHT)~\cite{turner2014persistent} and Weighted Euler Characteristic Transform (WECT)~\cite{cisewski2023weighted,roell2024dect} characterize embedded shapes via directional height sweeps across $S^{1}$. Classical WECT summarizes alternating topological counts ($H_0 - H_1$) efficiently, yet discards birth--death lifespan pairs and relies on sharp foreground masks on textured images. By introducing soft sigmoid masks with stability constant $L_s = \beta/4$ and Fourier magnitude pooling across $K$ angles, $F_{\mathrm{dir}}$ retains full multi-scale lifespan geometry while guaranteeing discrete $SO(2)$ invariance.
 
-\paragraph{Topology-Enhanced Deep Vision vs.\ Pure TDA}
+\subsection{Topology-Enhanced Deep Vision vs.\ Pure TDA}
 Approaches such as PHG-Net~\cite{peng2024phgnet} fuse persistent homology features with deep CNN encoders. Conversely, classical texture descriptors including HOG~\cite{dalal2005histograms} and LBP~\cite{ojala2002multiresolution}, superpixel GATs~\cite{achanta2012slic,velickovic2018graph}, and modern backbones~\cite{he2016deep,howard2019searching,dosovitskiy2021image} evaluate parametric spatial filters. Our work rigorously benchmarks a purely topological, convolution-free pipeline against all four families---as well as an ImageNet-pretrained hybrid---across standardized MedMNIST~\cite{yang2023medmnist}, EuroSAT~\cite{helber2019eurosat}, and Fashion-MNIST~\cite{xiao2017fashion} evaluations.
 
 \section{Methodology}
@@ -90,10 +90,11 @@ Let $\Omega_h = \{0,\dots,H-1\}\times\{0,\dots,W-1\}$ be an $N=HW$ pixel lattice
 \subsection{Multi-Filtration Construction}
 \label{subsec:filtrations}
 
-\paragraph{1. Bidirectional Intensity ($F_{\mathrm{int}}^\pm$)}
+\noindent\textbf{1) Bidirectional Intensity ($F_{\mathrm{int}}^\pm$):}
 Sublevel $f_{\mathrm{int}}^-(x) = I_{\mathrm{lum}}(x)$ tracks dark cavities ($H_0$) and enclosed bright cores ($H_1$), whereas superlevel $f_{\mathrm{int}}^+(x) = 1 - I_{\mathrm{lum}}(x)$ captures bright nodules and dark lumina symmetrically (plus $I_{\mathrm{rg}}, I_{\mathrm{by}}$ when opponent channels are active).
 
-\paragraph{2. Soft-Masked Directional PHT ($F_{\mathrm{dir}}$)}
+\medskip
+\noindent\textbf{2) Soft-Masked Directional PHT ($F_{\mathrm{dir}}$):}
 Let $\tilde{x} \in [-1,1]^2$ denote centered normalized pixel coordinates and $v_\theta = (\cos\theta, \sin\theta)$ for $\theta_k = 2\pi k / K$ ($k=0,\dots,K-1$). Given an Otsu or median threshold $\tau$, we define the smooth support $s(x) = \sigma_\beta(I_{\mathrm{lum}}(x) - \tau) \in (0,1)$ with sharpness $\beta > 0$ and background penalty $M > 2\sqrt{2}$:
 \begin{equation}
     f_{\mathrm{dir},\theta}(x) = \langle \tilde{x}, v_\theta \rangle + M\big(1 - s(x)\big).
@@ -101,7 +102,8 @@ Let $\tilde{x} \in [-1,1]^2$ denote centered normalized pixel coordinates and $v
 \end{equation}
 Foreground structures ($s(x)\approx 1$) sweep purely by geometric directional height, whereas background pixels enter only after threshold $M - \sqrt{2}$, eliminating threshold discontinuity artifacts.
 
-\paragraph{3. Regularized Structure-Tensor Coherence ($F_{\mathrm{curv}}$)}
+\medskip
+\noindent\textbf{3) Regularized Structure-Tensor Coherence ($F_{\mathrm{curv}}$):}
 Computing smoothed spatial gradients $\nabla_{\rho} I_c = (\nabla G_\rho)*I_c$ and window-integrated structure tensor $J_\rho(x) = G_{\rho_w} * \sum_c \nabla_\rho I_c(x) \nabla_\rho I_c(x)^\top$ with eigenvalues $\lambda_1(x) \ge \lambda_2(x) \ge 0$, we define the stabilized coherence scalar
 \begin{equation}
     \kappa_{\rho,\varepsilon}(x) = \frac{\lambda_1(x) - \lambda_2(x)}{\lambda_1(x) + \lambda_2(x) + \varepsilon}\sqrt{\lambda_1(x) + \varepsilon_0},
@@ -109,7 +111,8 @@ Computing smoothed spatial gradients $\nabla_{\rho} I_c = (\nabla G_\rho)*I_c$ a
 \end{equation}
 and map ridges/spiculations to sublevel births via $f_{\mathrm{curv}}(x) = 1 - \tanh(\alpha_\kappa \kappa_{\rho,\varepsilon}(x)) \in (0,1]$.
 
-\paragraph{4. Radon-Sliced Coupled Filtrations ($F_{\mathrm{coupled},\lambda}$)}
+\medskip
+\noindent\textbf{4) Radon-Sliced Coupled Filtrations ($F_{\mathrm{coupled},\lambda}$):}
 Along rays $\lambda \in \Lambda_{\mathrm{rays}} = \{0.25, 0.50, 0.75\}$, we bind intensity and curvature geometrically via
 \begin{equation}
     f_{\mathrm{coupled},\lambda}^\pm(x) = (1 - \lambda) f_{\mathrm{int}}^\pm(x) + \lambda f_{\mathrm{curv}}(x).
@@ -182,10 +185,10 @@ Swapping high boundary coherence ($\kappa$) between a dark cavity and a bright n
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Datasets and Anti-Leakage Protocol}
+\subsection{Datasets and Anti-Leakage Protocol}
 We evaluate across seven cross-domain 2D benchmarks resized to $64\times 64$: five biomedical MedMNIST datasets~\cite{yang2023medmnist} (\texttt{BreastMNIST}, \texttt{RetinaMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}), satellite land-cover classification (\texttt{EuroSAT}~\cite{helber2019eurosat}), and natural grayscale apparel (\texttt{Fashion-MNIST}~\cite{xiao2017fashion}). Crucially, deterministic SHA-256 deduplication removes exact duplicate samples prior to splitting (for example reducing \texttt{BreastMNIST} from 780 to 746 unique scans), and automated leakage assertions guarantee zero cross-fold hash overlap.
 
-\paragraph{Comparators and Protocols}
+\subsection{Comparators and Protocols}
 We benchmark four MFP-TDA heads (\texttt{TPMC}, \texttt{TPMC++}, \texttt{SparseMLP}, and PCA-\texttt{RBF-SVM}) against handcrafted texture baselines (\texttt{HOG-SVM}~\cite{dalal2005histograms}, \texttt{LBP-RF}~\cite{ojala2002multiresolution}), single-filtration TDA (\texttt{Single-TDA}), Weighted Euler Characteristic Transform (\texttt{WECT}~\cite{cisewski2023weighted}), a SLIC superpixel Graph Attention Network (\texttt{SLIC-GAT}~\cite{achanta2012slic,velickovic2018graph}), and three deep neural architectures trained from scratch (\texttt{ResNet-18}~\cite{he2016deep}, \texttt{MobileNetV3-Small}~\cite{howard2019searching}, and \texttt{ViT-Tiny}~\cite{dosovitskiy2021image}). We further evaluate \textbf{SWK-SVM}~\cite{carriere2017sliced}, ImageNet-pretrained \texttt{ResNet-18}, and a Hybrid \texttt{ResNet18+MFP-TDA} model. All statistical comparisons report Nadeau--Bengio corrected resampled paired $t$-tests~\cite{nadeau2003inference}, global Holm--Bonferroni corrections~\cite{holm1979simple}, Friedman--Nemenyi critical differences~\cite{demsar2006statistical}, and Bayesian correlated ROPE probabilities~\cite{benavoli2017time} ($\Delta \in [-0.01, +0.01]$).
 
 \section{Results and Analysis}
