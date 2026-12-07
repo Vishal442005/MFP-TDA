@@ -8,9 +8,18 @@
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage{subcaption}
 \usepackage{placeins}
+\usepackage{balance}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../figures/}}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{8pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\setlength{\@dblfptop}{0pt}
+\setlength{\@dblfpsep}{8pt}
+\setlength{\@dblfpbot}{0pt plus 1fil}
+\makeatother
 \raggedbottom
 
 \setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
@@ -269,25 +278,28 @@ Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablatio
 
 \begin{figure*}[t]
 \centering
-\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.82\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
+\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.95\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
 \caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
 \label{fig:overlay}
 \end{figure*}
 
 \endgroup
-\FloatBarrier
+\clearpage
 
 \section{Conclusion}
 \label{sec:conclusion}
+\balance
 
-We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds. Across seven medical, remote-sensing, and natural benchmarks, MFP-TDA achieves \#1 overall rank, strong few-shot efficiency, calibration, and zero-shot lesion localization with orders-of-magnitude fewer trainable parameters than CNN and ViT backbones.
+We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds. Across seven cross-domain benchmarks, MFP-TDA (RBF-SVM) ranks \#1 overall ($2.00$, $p = 5.9 \times 10^{-7}$), while our $33\text{K}$-parameter \texttt{SparseMLP} rivals \texttt{ResNet-18} ($338\times$ fewer parameters), leads in few-shot scarcity ($k \in \{5,10,20\}$), and achieves $1.000$ zero-shot lesion localization.
+
+On clean full-data natural or high-contrast X-ray benchmarks, \texttt{HOG-SVM} leads on \texttt{Fashion-MNIST} ($0.986$) and \texttt{BreastMNIST} ($0.840$), and \texttt{ResNet-18} leads on \texttt{EuroSAT} ($0.945$) and \texttt{PneumoniaMNIST} ($0.982$); under Salt\&Pepper impulse noise, \texttt{ViT-Tiny} retains higher AURC ($0.824$ vs.\ $0.769$ \texttt{TPMC}). Fusing MFP-TDA with ImageNet-pretrained \texttt{ResNet-18} improves every medical benchmark, highlighting hybrid topological--neural pipelines for future work.
 
 \section*{CRediT, Competing Interests, and Data Availability}
 \textbf{CRediT:} \textbf{Vishal Chandel:} Conceptualization, Methodology, Formal analysis, Software, Validation, Investigation, Data curation, Visualization, Writing -- original draft, review \& editing.
 \textbf{Competing interests:} The author declares no competing financial interests or personal relationships.
 \textbf{Data availability:} Datasets (\texttt{MedMNIST v2}, \texttt{EuroSAT}, \texttt{Fashion-MNIST}) are public; code and proofs are at \url{https://github.com/Vishal442005/MFP-TDA}.
 
-\renewcommand{\bibfont}{\fontsize{6.8}{7.8}\selectfont}
+\renewcommand{\bibfont}{\fontsize{6.5}{7.4}\selectfont}
 \setlength{\bibsep}{0pt}
 \bibliographystyle{elsarticle-num}
 \bibliography{../refs}
