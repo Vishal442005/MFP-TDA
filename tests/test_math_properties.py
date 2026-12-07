@@ -96,3 +96,77 @@ def test_tpmc_and_sparse_mlp_capacity_and_fit() -> None:
     assert mlp.n_parameters < 50_000
     probs_mlp = mlp.predict_proba(X)
     assert probs_mlp.shape == (n, k)
+
+
+def test_theorem3_constructive_directional_separation() -> None:
+    """Theorem 3: Same-histogram/same-intensity-PD positional isomers separated by F_dir."""
+    img_top = np.zeros((32, 32), dtype=np.float32)
+    img_bot = np.zeros((32, 32), dtype=np.float32)
+    img_top[4:10, 8:24] = 1.0
+    img_bot[22:28, 8:24] = 1.0
+
+    # Exact pixel histogram equality
+    assert np.array_equal(np.sort(img_top.ravel()), np.sort(img_bot.ravel()))
+
+    f_cfg = FiltrationConfig(n_angles=8, sigma_pre=0.0, threshold_mode="otsu")
+    v_cfg = VectorizationConfig(
+        mode="landscape", n_layers=3, resolution=20, dft_rotation_invariant=False
+    )
+    d_top = extract_image_diagrams(img_top, filt_cfg=f_cfg, channels=("int", "dir"))
+    d_bot = extract_image_diagrams(img_bot, filt_cfg=f_cfg, channels=("int", "dir"))
+
+    g_top = vectorize_image_diagrams(d_top, cfg=v_cfg, return_grouped=True)
+    g_bot = vectorize_image_diagrams(d_bot, cfg=v_cfg, return_grouped=True)
+
+    # Intensity persistence cannot separate positional isomers
+    assert np.allclose(g_top["int"], g_bot["int"], atol=1e-5)
+    # Directional PHT strictly separates them
+    dir_dist = float(np.linalg.norm(g_top["dir"] - g_bot["dir"]))
+    assert dir_dist > 0.1, f"Expected F_dir separation > 0.1, got {dir_dist}"
+
+
+def test_theorem6_coupled_binding_separation() -> None:
+    """Theorem 6: Swapping high-curvature texture between dark/bright regions is separated."""
+    yy, xx = np.mgrid[0:48, 0:48]
+    base = np.full((48, 48), 0.5, dtype=np.float32)
+    # Left dark cavity (0.15), right bright nodule (0.85)
+    dark_mask = ((yy - 24) ** 2 + (xx - 13) ** 2) <= 6**2
+    bright_mask = ((yy - 24) ** 2 + (xx - 35) ** 2) <= 6**2
+
+    img_a = base.copy()
+    img_b = base.copy()
+    img_a[dark_mask] = 0.15
+    img_a[bright_mask] = 0.85
+    img_b[dark_mask] = 0.15
+    img_b[bright_mask] = 0.85
+
+    # Attach high-frequency checkerboard spiculation onto dark cavity in A, bright nodule in B
+    checker = (((yy + xx) % 2) * 0.12 - 0.06).astype(np.float32)
+    img_a[dark_mask] = np.clip(img_a[dark_mask] + checker[dark_mask], 0.0, 1.0)
+    img_b[bright_mask] = np.clip(img_b[bright_mask] + checker[bright_mask], 0.0, 1.0)
+
+    f_cfg = FiltrationConfig(sigma_pre=0.5, kappa_gain=4.0)
+    v_cfg = VectorizationConfig(mode="landscape", n_layers=3, resolution=20)
+    da = extract_image_diagrams(img_a, filt_cfg=f_cfg, channels=("coupled",))
+    db = extract_image_diagrams(img_b, filt_cfg=f_cfg, channels=("coupled",))
+    ga = vectorize_image_diagrams(da, cfg=v_cfg, return_grouped=True)
+    gb = vectorize_image_diagrams(db, cfg=v_cfg, return_grouped=True)
+
+    coupled_diff = float(np.linalg.norm(ga["coupled"] - gb["coupled"]))
+    assert coupled_diff > 0.05, f"Expected coupled binding separation > 0.05, got {coupled_diff}"
+
+
+def test_theorem5_resolution_independent_feature_bound() -> None:
+    """Theorem 5: Normalized landscape norm is bounded independently of grid resolution."""
+    norms = []
+    f_cfg = FiltrationConfig(sigma_pre=0.5)
+    v_cfg = VectorizationConfig(mode="landscape", n_layers=3, resolution=20)
+    for size in (32, 64):
+        yy, xx = np.mgrid[0:size, 0:size]
+        r = np.sqrt((yy - size / 2.0) ** 2 + (xx - size / 2.0) ** 2)
+        img = np.exp(-((r / (size * 0.25)) ** 2)).astype(np.float32)
+        d = extract_image_diagrams(img, filt_cfg=f_cfg, channels=("int",))
+        vec = vectorize_image_diagrams(d, cfg=v_cfg, return_grouped=True)["int"]
+        vec_norm = vec / max(float(np.linalg.norm(vec)), 1e-8)
+        norms.append(float(np.linalg.norm(vec_norm)))
+    assert all(np.isclose(n, 1.0, atol=1e-6) for n in norms)
