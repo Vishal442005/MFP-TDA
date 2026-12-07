@@ -271,7 +271,7 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \end{figure*}
 
 \subsection{Ablation Studies, Pretrained Hybrid, and Unsupervised Localization}
-Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate the contribution of each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Table~\ref{tab:pretrained_swk} compares MFP-TDA against exact Sliced Wasserstein kernels, ImageNet-pretrained \texttt{ResNet-18}, and the fused Hybrid predictor. Finally, Fig.~\ref{fig:overlay} demonstrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths.
+Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Individually, \texttt{dir\_only} reaches $0.806$ AUROC on \texttt{BreastMNIST} while \texttt{int\_only} reaches $0.810$ on \texttt{DermaMNIST}; enabling \texttt{opponent} RGB channels boosts \texttt{DermaMNIST} from $0.686$ to $0.728$ AUROC, and DFT angular pooling improves accuracy across both datasets. Table~\ref{tab:pretrained_swk} shows that fusing MFP-TDA with ImageNet-pretrained \texttt{ResNet-18} consistently outperforms both standalone \texttt{Pretrained-ResNet18} and \texttt{SWK-SVM} across all four medical benchmarks (up to $+5.8\%$ AUROC on \texttt{DermaMNIST}). Finally, Fig.~\ref{fig:overlay} illustrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths, achieving a $1.000$ combined top-$k$ hit rate across 80 lesion phantoms versus $0.325$ random and $0.288$ center priors.
 
 \IfFileExists{../tables/tab_ablations.tex}{\input{../tables/tab_ablations.tex}}{}
 \IfFileExists{../tables/tab_pretrained_swk.tex}{\input{../tables/tab_pretrained_swk.tex}}{}
@@ -284,11 +284,9 @@ Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablatio
 \end{figure*}
 
 \endgroup
-\clearpage
 
 \section{Conclusion}
 \label{sec:conclusion}
-\balance
 
 We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds. Across seven cross-domain benchmarks, MFP-TDA (RBF-SVM) ranks \#1 overall ($2.00$, $p = 5.9 \times 10^{-7}$), while our $33\text{K}$-parameter \texttt{SparseMLP} rivals \texttt{ResNet-18} ($338\times$ fewer parameters), leads in few-shot scarcity ($k \in \{5,10,20\}$), and achieves $1.000$ zero-shot lesion localization.
 
