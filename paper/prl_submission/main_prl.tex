@@ -11,6 +11,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../figures/}}
+\raggedbottom
 
 \setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
 \setlength{\dbltextfloatsep}{7pt plus 1.5pt minus 1.5pt}
@@ -278,7 +279,6 @@ Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablatio
 
 \section{Conclusion}
 \label{sec:conclusion}
-\enlargethispage{4\baselineskip}
 
 We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds. Across seven medical, remote-sensing, and natural benchmarks, MFP-TDA achieves \#1 overall rank, strong few-shot efficiency, calibration, and zero-shot lesion localization with orders-of-magnitude fewer trainable parameters than CNN and ViT backbones.
 
@@ -287,7 +287,7 @@ We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirecti
 \textbf{Competing interests:} The author declares no competing financial interests or personal relationships.
 \textbf{Data availability:} Datasets (\texttt{MedMNIST v2}, \texttt{EuroSAT}, \texttt{Fashion-MNIST}) are public; code and proofs are at \url{https://github.com/Vishal442005/MFP-TDA}.
 
-\renewcommand{\bibfont}{\scriptsize}
+\renewcommand{\bibfont}{\fontsize{6.8}{7.8}\selectfont}
 \setlength{\bibsep}{0pt}
 \bibliographystyle{elsarticle-num}
 \bibliography{../refs}
