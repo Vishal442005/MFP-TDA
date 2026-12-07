@@ -1,0 +1,60 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{parskip}
+
+\begin{document}
+
+\noindent
+\textbf{Vishal Chandel} \\
+Department of Electronics and Communication Engineering \\
+Jawaharlal Nehru Government Engineering College \\
+Sundernagar, Mandi, Himachal Pradesh, India \\
+Email: \href{mailto:chandelvishal445@gmail.com}{chandelvishal445@gmail.com}
+
+\vspace{1em}
+\noindent
+\textbf{Date:} December 7, 2026
+
+\vspace{1em}
+\noindent
+\textbf{To:} \\
+The Editor-in-Chief \\
+\textit{Pattern Recognition Letters} \\
+Elsevier
+
+\vspace{1em}
+\noindent
+\textbf{Subject:} Submission of Original Letter Manuscript (7 Pages): ``Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology''
+
+\vspace{1em}
+\noindent
+Dear Editor-in-Chief,
+
+\medskip
+Please find enclosed our concise 7-page manuscript entitled \textit{``Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology''} for consideration for publication in \textit{Pattern Recognition Letters}.
+
+Convolutional neural networks (CNNs) and Vision Transformers (ViTs) dominate 2D visual recognition, yet remain vulnerable to small-sample overfitting, calibration drift, non-rigid morphological shifts, and black-box decision attribution. Existing topological data analysis (TDA) pipelines rely primarily on single-scalar sublevel filtrations or require convolutional backbones as feature extractors.
+
+In this letter, we introduce \textbf{MFP-TDA}, a strictly box-free, convolution-free cubical persistence architecture unifying four complementary filtrations: bidirectional intensity ($F_{\mathrm{int}}^\pm$), soft-masked directional Persistent Homology Transform with discrete Fourier angular pooling ($F_{\mathrm{dir}}$), regularized structure-tensor coherence curvature ($F_{\mathrm{curv}}$), and affine Radon-sliced coupled intensity--curvature filtrations ($F_{\mathrm{coupled},\lambda}$) in $O(N \log N)$ time. Key highlights include:
+\begin{itemize}
+    \item \textbf{Six Formal Theorems:} Channel-wise Lipschitz noise stability, homeomorphism invariance, discrete $SO(2)$ rotation invariance, bounded-strain diffeomorphism stability, constructive separation of topological isomers, coupled binding separation, and a resolution-independent Rademacher generalization bound.
+    \item \textbf{Cross-Domain Empirical Validation:} Evaluated across seven benchmarks (\texttt{BreastMNIST}, \texttt{RetinaMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, \texttt{EuroSAT}, and \texttt{Fashion-MNIST}), MFP-TDA (RBF-SVM) ranks \textbf{\#1 overall} (Friedman average rank $2.000$, $p = 5.9 \times 10^{-7}$), while our $<50\mathrm{K}$-parameter Sparse Topological MLP rivals or outperforms an $11.2\mathrm{M}$-parameter \texttt{ResNet-18} with up to $338\times$ fewer parameters and leads in extreme few-shot regimes ($k=5, 10, 20$).
+    \item \textbf{Zero-Shot Explainability \& Pretrained Complementarity:} Exact cubical $H_0/H_1$ birth--death back-projection achieves a $1.000$ top-$k$ lesion localization hit rate without bounding-box supervision, and fusing MFP-TDA with ImageNet-pretrained \texttt{ResNet-18} improves performance across all evaluated medical benchmarks.
+\end{itemize}
+
+This 7-page letter is formatted strictly in Elsevier \texttt{elsarticle} style, is original, has not been published previously, and is not under consideration elsewhere. The author declares no conflicts of interest. All datasets are publicly available, and complete reproducibility code and mathematical proofs are openly released at \url{https://github.com/Vishal442005/MFP-TDA}.
+
+Thank you for your time and consideration.
+
+\vspace{1.5em}
+\noindent
+Sincerely,
+
+\vspace{1em}
+\noindent
+\textbf{Vishal Chandel} \\
+Department of Electronics and Communication Engineering \\
+Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi, Himachal Pradesh, India
+
+\end{document}

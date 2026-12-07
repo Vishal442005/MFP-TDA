@@ -1,0 +1,5 @@
+Pure convolution-free 2D image classifier via multi-filtration cubical persistence.
+Six theorems prove noise stability, SO(2) invariance, and generalization bounds.
+Ranks #1 across 7 benchmarks (p = 5.9e-7) with up to 338x fewer parameters.
+Radon-coupled filtrations localize focal lesions zero-shot with 1.000 hit rate.
+Hybrid ResNet-18 + MFP-TDA improves pretrained CNNs on all medical benchmarks.

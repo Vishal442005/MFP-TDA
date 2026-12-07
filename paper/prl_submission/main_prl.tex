@@ -1,0 +1,282 @@
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{subcaption}
+\usepackage{hyperref}
+
+\graphicspath{{../figures/}}
+
+\setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{6pt plus 1.5pt minus 1.5pt}
+\setlength{\dblfloatsep}{6pt plus 1.5pt minus 1.5pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{dbltopnumber}{3}
+\setcounter{topnumber}{3}
+
+\journal{Pattern Recognition Letters}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology}
+
+\author[inst1]{Vishal Chandel\corref{cor1}}
+\cortext[cor1]{Corresponding author.}
+\ead{chandelvishal445@gmail.com}
+\affiliation[inst1]{organization={Department of Electronics and Communication Engineering, Jawaharlal Nehru Government Engineering College},
+            city={Sundernagar},
+            state={Mandi, Himachal Pradesh},
+            country={India}}
+
+\begin{abstract}
+Convolutional neural networks (CNNs) and Vision Transformers (ViTs) dominate 2D visual recognition, yet remain vulnerable to small-sample overfitting, calibration drift, non-rigid morphological shifts, and black-box decision attribution. Existing topological data analysis (TDA) pipelines rely primarily on single-scalar sublevel filtrations or require convolutional backbones as feature extractors, leaving unresolved whether a \emph{purely topological}, convolution-free framework can classify complex medical, remote-sensing, and natural images across diverse regimes. We introduce \textbf{Multi-Filtration Persistent Homology for 2D Image Classification (MFP-TDA)}, a strictly box-free cubical persistence architecture unifying four mathematically complementary filtrations: (1) bidirectional intensity ($F_{\mathrm{int}}^\pm$), (2) soft-masked directional Persistent Homology Transform with DFT rotation-invariant angular pooling ($F_{\mathrm{dir}}$), (3) regularized structure-tensor coherence curvature ($F_{\mathrm{curv}}$), and (4) Radon-sliced coupled intensity--curvature filtrations ($F_{\mathrm{coupled},\lambda}$) resolving the intensity--curvature binding ambiguity in $O(N \log N)$ time. Paired with a zero-backpropagation Topological Prototype Memory Classifier (\textbf{TPMC++}) incorporating 3-fold out-of-fold temperature calibration and a parameter-budgeted Sparse Topological MLP ($<50\text{K}$ parameters), MFP-TDA provides explicit pixel-level $H_0/H_1$ birth--death localization without bounding-box supervision. We establish six formal theorems covering channel-wise Lipschitz noise stability, continuous homeomorphism invariance, discrete $SO(2)$ equivariance, bounded-strain diffeomorphism stability, constructive discriminative completeness, coupled binding separation, and a resolution-independent Rademacher generalization bound. Empirically evaluated under leakage-verified 5-fold cross-validation across seven cross-domain datasets (\texttt{BreastMNIST}, \texttt{RetinaMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, \texttt{EuroSAT}, and \texttt{Fashion-MNIST}), few-shot label scarcity ($k \in \{5,10,20,50\}$), six zero-shot corruptions, and 7-axis ablations, we audit performance via Nadeau--Bengio tests, global Holm--Bonferroni corrections, Friedman--Nemenyi critical differences, and Bayesian ROPE analysis.
+\end{abstract}
+
+\begin{keyword}
+Cubical persistent homology \sep Multi-filtration topology \sep Persistent homology transform \sep Topological data analysis \sep Rotation invariance \sep Label-scarce classification
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+
+Visual recognition in biomedical diagnostics, remote sensing, and safety-critical inspection increasingly demands robustness under low labeled data counts, acquisition noise, geometric deformations, and transparent decision attribution. Deep convolutional networks~\cite{he2016deep,howard2019searching} and Vision Transformers~\cite{dosovitskiy2021image} excel when large curated training corpora are available, but routinely degrade under few-shot scarcity or domain shifts and require millions of parameters. Graph-based superpixel formulations~\cite{achanta2012slic,velickovic2018graph} reduce spatial redundancy yet depend on learned message-passing weights whose geometric invariances remain implicit.
+
+Topological Data Analysis (TDA) offers a complementary mathematical foundation grounded in algebraic topology~\cite{edelsbrunner2010computational,wagner2012efficient}. Persistent homology summarizes connected components ($H_0$) and enclosed loops or cavities ($H_1$) across nested filtrations of a domain, guaranteeing Lipschitz diagram stability under bounded signal perturbations~\cite{cohen2007stability}. Recent medical vision works either inject topological regularizers inside neural networks~\cite{peng2024phgnet} or vectorize single-channel cubical filtrations and directional Euler characteristic transforms~\cite{turner2014persistent,cisewski2023weighted,roell2024dect}. However, pure convolution-free topological image classifiers have historically struggled on textured and heterogeneous color benchmarks due to three structural bottlenecks:
+\begin{enumerate}
+    \item \emph{Single-filtration blindness:} Scalar intensity filtrations are invariant to all spatial permutations that preserve level sets, making mirror/positional isomers indistinguishable.
+    \item \emph{Curvature and directional decoupling:} Scalar intensity alone ignores boundary spiculations and structural anisotropy, whereas computing decoupled filtrations fails to bind \emph{which} lesion carries high boundary coherence.
+    \item \emph{Hard-threshold discontinuities and computational cost:} Classical directional Persistent Homology Transforms (PHT) require hard binary thresholding that breaks stability under small brightness shifts, while full 2-parameter persistence modules scale poorly on dense $H \times W$ grids.
+\end{enumerate}
+
+To resolve all three challenges without any learned convolutional kernels, bounding boxes, or spatial patches, we propose \textbf{MFP-TDA}:
+\begin{itemize}
+    \item \textbf{Four complementary, smooth cubical filtrations:} Bidirectional luminance/opponent intensity ($F_{\mathrm{int}}^\pm$), soft-masked directional PHT with discrete Fourier angular pooling ($F_{\mathrm{dir}}$), stabilized structure-tensor coherence curvature ($F_{\mathrm{curv}}$), and affine Radon slices ($F_{\mathrm{coupled},\lambda}$) binding intensity to local anisotropy in $O(N \log N)$ per slice.
+    \item \textbf{Theoretical hardening:} We derive six formal guarantees establishing Lipschitz noise bounds, exact homeomorphism invariance for intensity, discrete $SO(2)$ rotation invariance for DFT-PHT, bounded-strain diffeomorphism stability, constructive separation proofs, and resolution-independent Rademacher generalization bounds.
+    \item \textbf{Lightweight prototype \& neural heads:} TPMC++ aggregates channel-wise persistence landscapes and weighted persistence images~\cite{bubenik2015statistical,adams2017persistence} via sample-$L_2$-normalized Fr\'echet prototypes and 3-fold out-of-fold temperature scaling, complemented by a Sparse Topological MLP constrained strictly under $50\text{K}$ parameters.
+    \item \textbf{Unsupervised spatial explainability:} Because cubical persistence records exact extrema $(r,c)$ creating and annihilating $H_0/H_1$ generators, MFP-TDA localizes focal lesions and ring cavities zero-shot without localization supervision.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Cubical Persistent Homology and Vectorizations}
+Cubical complexes naturally model raster 2D/3D grids without triangulation overhead~\cite{wagner2012efficient,maria2014gudhi}. Because raw diagram multisets equipped with bottleneck or Wasserstein metrics~\cite{cohen2007stability} cannot be fed directly to linear predictors without expensive pairwise Gram matrices such as the Sliced Wasserstein Kernel (SWK)~\cite{carriere2017sliced}, Banach/Hilbert representations---notably Persistence Landscapes~\cite{bubenik2015statistical} and Persistence Images~\cite{adams2017persistence}---enable linear Fr\'echet averaging and fast Euclidean/inner-product inference.
+
+\paragraph{Directional and Euler Characteristic Transforms}
+The Persistent Homology Transform (PHT)~\cite{turner2014persistent} and Weighted Euler Characteristic Transform (WECT)~\cite{cisewski2023weighted,roell2024dect} characterize embedded shapes via directional height sweeps across $S^{1}$. Classical WECT summarizes alternating topological counts ($H_0 - H_1$) efficiently, yet discards birth--death lifespan pairs and relies on sharp foreground masks on textured images. By introducing soft sigmoid masks with stability constant $L_s = \beta/4$ and Fourier magnitude pooling across $K$ angles, $F_{\mathrm{dir}}$ retains full multi-scale lifespan geometry while guaranteeing discrete $SO(2)$ invariance.
+
+\paragraph{Topology-Enhanced Deep Vision vs.\ Pure TDA}
+Approaches such as PHG-Net~\cite{peng2024phgnet} fuse persistent homology features with deep CNN encoders. Conversely, classical texture descriptors including HOG~\cite{dalal2005histograms} and LBP~\cite{ojala2002multiresolution}, superpixel GATs~\cite{achanta2012slic,velickovic2018graph}, and modern backbones~\cite{he2016deep,howard2019searching,dosovitskiy2021image} evaluate parametric spatial filters. Our work rigorously benchmarks a purely topological, convolution-free pipeline against all four families---as well as an ImageNet-pretrained hybrid---across standardized MedMNIST~\cite{yang2023medmnist}, EuroSAT~\cite{helber2019eurosat}, and Fashion-MNIST~\cite{xiao2017fashion} evaluations.
+
+\section{Methodology}
+\label{sec:method}
+
+Let $\Omega_h = \{0,\dots,H-1\}\times\{0,\dots,W-1\}$ be an $N=HW$ pixel lattice normalized to $[0,1]^C$ with Gaussian pre-smoothing scale $\sigma_{\mathrm{pre}} \ge 0$. For RGB images ($C=3$), we extract ITU-R BT.709 luminance $I_{\mathrm{lum}} = 0.2126 I_R + 0.7152 I_G + 0.0722 I_B$ alongside bounded opponent chromatic projections $I_{\mathrm{rg}} = \tfrac{1}{2}(I_R - I_G + 1)$ and $I_{\mathrm{by}} = \tfrac{1}{4}(I_R + I_G - 2I_B + 2) \in [0,1]$. Each scalar field $g : \Omega_h \to \R$ induces a lower-star 2D cubical complex $\mathcal{K}_t(g) = \{\tau \in \mathcal{K}(\Omega_h) \mid \tilde{g}(\tau) \le t\}$ with $\tilde{g}(\tau) = \min_{\sigma \supseteq \tau, \dim\sigma=2} g(\sigma)$.
+
+\subsection{Multi-Filtration Construction}
+\label{subsec:filtrations}
+
+\paragraph{1. Bidirectional Intensity ($F_{\mathrm{int}}^\pm$)}
+Sublevel $f_{\mathrm{int}}^-(x) = I_{\mathrm{lum}}(x)$ tracks dark cavities ($H_0$) and enclosed bright cores ($H_1$), whereas superlevel $f_{\mathrm{int}}^+(x) = 1 - I_{\mathrm{lum}}(x)$ captures bright nodules and dark lumina symmetrically (plus $I_{\mathrm{rg}}, I_{\mathrm{by}}$ when opponent channels are active).
+
+\paragraph{2. Soft-Masked Directional PHT ($F_{\mathrm{dir}}$)}
+Let $\tilde{x} \in [-1,1]^2$ denote centered normalized pixel coordinates and $v_\theta = (\cos\theta, \sin\theta)$ for $\theta_k = 2\pi k / K$ ($k=0,\dots,K-1$). Given an Otsu or median threshold $\tau$, we define the smooth support $s(x) = \sigma_\beta(I_{\mathrm{lum}}(x) - \tau) \in (0,1)$ with sharpness $\beta > 0$ and background penalty $M > 2\sqrt{2}$:
+\begin{equation}
+    f_{\mathrm{dir},\theta}(x) = \langle \tilde{x}, v_\theta \rangle + M\big(1 - s(x)\big).
+    \label{eq:soft_pht}
+\end{equation}
+Foreground structures ($s(x)\approx 1$) sweep purely by geometric directional height, whereas background pixels enter only after threshold $M - \sqrt{2}$, eliminating threshold discontinuity artifacts.
+
+\paragraph{3. Regularized Structure-Tensor Coherence ($F_{\mathrm{curv}}$)}
+Computing smoothed spatial gradients $\nabla_{\rho} I_c = (\nabla G_\rho)*I_c$ and window-integrated structure tensor $J_\rho(x) = G_{\rho_w} * \sum_c \nabla_\rho I_c(x) \nabla_\rho I_c(x)^\top$ with eigenvalues $\lambda_1(x) \ge \lambda_2(x) \ge 0$, we define the stabilized coherence scalar
+\begin{equation}
+    \kappa_{\rho,\varepsilon}(x) = \frac{\lambda_1(x) - \lambda_2(x)}{\lambda_1(x) + \lambda_2(x) + \varepsilon}\sqrt{\lambda_1(x) + \varepsilon_0},
+    \label{eq:kappa}
+\end{equation}
+and map ridges/spiculations to sublevel births via $f_{\mathrm{curv}}(x) = 1 - \tanh(\alpha_\kappa \kappa_{\rho,\varepsilon}(x)) \in (0,1]$.
+
+\paragraph{4. Radon-Sliced Coupled Filtrations ($F_{\mathrm{coupled},\lambda}$)}
+Along rays $\lambda \in \Lambda_{\mathrm{rays}} = \{0.25, 0.50, 0.75\}$, we bind intensity and curvature geometrically via
+\begin{equation}
+    f_{\mathrm{coupled},\lambda}^\pm(x) = (1 - \lambda) f_{\mathrm{int}}^\pm(x) + \lambda f_{\mathrm{curv}}(x).
+    \label{eq:coupled}
+\end{equation}
+
+\subsection{Vectorization, Angular DFT Pooling, and TPMC++}
+\label{subsec:vectorization}
+
+Diagrams $D_m^{(q)}$ ($q \in \{0,1\}$, infinite death times capped at channel ceiling) are denoised by minimum persistence $\tau_p$ and vectorized jointly using Persistence Landscapes~\cite{bubenik2015statistical} ($\lambda_k(t)$ across $K_L=5$ layers, $T=40$ samples) and Weighted Persistence Images~\cite{adams2017persistence} (birth--persistence grid $16\times 16$, weight $w(p)=\arctan(\alpha p^\gamma)$, $\gamma=2$). For $F_{\mathrm{dir}}$, viewing angle vectors $\Phi_{\theta_k}(I)$ as a $K$-periodic signal on $\Z_K$, the discrete Fourier magnitude spectrum
+\begin{equation}
+    \widehat{\Phi}^{\mathrm{inv}}_{\mathrm{dir}}(I)[u] = \left\lvert \sum_{k=0}^{K-1} \Phi_{\theta_k}(I) e^{-2\pi i u k / K} \right\rvert, \quad u=0,\dots,\lfloor K/2 \rfloor,
+\end{equation}
+achieves exact discrete $SO(2)$ rotation invariance.
+
+For classification, \textbf{TPMC} computes sample-$L_2$-normalized empirical Fr\'echet class means $\mu_{y,m}$ per channel $m$ and scores via negative squared Euclidean distance with zero backpropagation. \textbf{TPMC++} optimizes non-negative channel weights $w_m$ and regularized sub-class prototypes via coordinate/L-BFGS updates toward Fr\'echet anchors ($\lambda_{\mathrm{anc}} = 0.25$) and applies 3-fold out-of-fold logistic temperature calibration. \textbf{SparseMLP} projects concatenated normalized features through a fixed Johnson--Lindenstrauss matrix ($d_{\mathrm{proj}}=512$) into a single $64$-unit ReLU layer ($<50\text{K}$ parameters) with $L_1$ sparsity. Algorithm~\ref{alg:mfptda} summarizes the complete pipeline.
+
+\begin{algorithm}[t]
+\caption{MFP-TDA Training \& Inference Pipeline}
+\label{alg:mfptda}
+\DontPrintSemicolon
+\KwIn{Image $I \in [0,1]^{H \times W \times C}$, config $(\sigma_{\mathrm{pre}}, K, \Lambda_{\mathrm{rays}}, \tau_p)$}
+\KwOut{Class probabilities $\hat{p}(y \mid I)$ and critical generators $\mathcal{G}(I)$}
+Compute smoothed $I_{\mathrm{lum}}$ and opponent channels (if $C=3$)\;
+Evaluate fields $F_{\mathrm{int}}^\pm$, $K$ slices $F_{\mathrm{dir},\theta_k}$ via \eqref{eq:soft_pht}, $F_{\mathrm{curv}}$ via \eqref{eq:kappa}, and $F_{\mathrm{coupled},\lambda}^\pm$ via \eqref{eq:coupled}\;
+Run lower-star 2D cubical persistence for $q \in \{0,1\}$, storing critical birth/death pixels $\mathcal{G}(I)$\;
+Vectorize diagrams via Landscape + weighted PI; pool $F_{\mathrm{dir}}$ via angular DFT magnitude\;
+Sample-$L_2$-normalize per channel and classify with calibrated TPMC++ (or SparseMLP)\;
+\end{algorithm}
+
+\section{Formal Theoretical Guarantees}
+\label{sec:theory}
+
+Full proofs of Theorems~\ref{thm:noise}--\ref{thm:binding} are provided in the accompanying mathematical specification; we state the exact guarantees here.
+
+\begin{theorem}[Channel-Wise Noise Stability]
+\label{thm:noise}
+For images $I, I'$ with $\norm{I' - I}_\infty \le \delta$, bottleneck distances satisfy: (1) $d_B(D_{\mathrm{int}}^\pm(I), D_{\mathrm{int}}^\pm(I')) \le \delta$; (2) $d_B(D_{\mathrm{dir},\theta}(I), D_{\mathrm{dir},\theta}(I')) \le \frac{M\beta}{4}\delta$; (3) for fixed $\rho, \varepsilon, \varepsilon_0 > 0$, there exists an explicit $N$-independent constant $C_{\mathrm{curv}}(\rho,\varepsilon,\varepsilon_0,C) < \infty$ with $d_B(D_{\mathrm{curv}}(I), D_{\mathrm{curv}}(I')) \le C_{\mathrm{curv}}\delta$; (4) $d_B(D_{\mathrm{coupled},\lambda}^\pm(I), D_{\mathrm{coupled},\lambda}^\pm(I')) \le ((1-\lambda)+\lambda C_{\mathrm{curv}})\delta$; and (5) landscape embeddings preserve weighted $\ell_\infty$ stability.
+\end{theorem}
+
+\begin{theorem}[Invariance and Elastic Warp Bounds]
+\label{thm:deform}
+Let $\varphi : \Omega \to \Omega$ be a bijection and $I_\varphi = I \circ \varphi^{-1}$. (1) Continuous $F_{\mathrm{int}}^\pm$ is strictly invariant under any homeomorphism ($D_{\mathrm{int}}^\pm(I_\varphi) = D_{\mathrm{int}}^\pm(I)$) up to grid discretization $\sqrt{2}Lh$. (2) Discrete rotations $\psi = 2\pi m / K$ permute $D_{\mathrm{dir},\theta_k}$ cyclically, making $\widehat{\Phi}^{\mathrm{inv}}_{\mathrm{dir}}$ strictly $SO(2)$-invariant. (3) For $C^1$-diffeomorphisms with displacement $\le \eta_0$ and strain $\norm{D\varphi^{-1} - \mathrm{Id}}_2 \le \eta_1 < 1$, $d_B(D_{\mathrm{dir},\theta}(I_\varphi), D_{\mathrm{dir},\theta}(I)) \le \sqrt{2}\eta_0$ and $d_B(D_{\mathrm{curv}}(I_\varphi), D_{\mathrm{curv}}(I)) \le C'\eta_1 + O(h)$.
+\end{theorem}
+
+\begin{theorem}[Constructive Discriminative Completeness]
+\label{thm:completeness}
+There exist explicit image pairs $(I_A, I_B)$ with identical pixel histograms, $3\times 3$ patch multisets, and intensity persistence $D_{\mathrm{int}}^\pm(I_A)=D_{\mathrm{int}}^\pm(I_B)$ that are separated strictly by $F_{\mathrm{dir}}$ ($d_B(D_{\mathrm{dir},\pi/2}(I_A), D_{\mathrm{dir},\pi/2}(I_B)) \ge \Delta y / 2 > 0$); and smooth vs.\ $m$-spiculated lesions matched in area/intensity separated strictly in $H_0$ Wasserstein distance by $F_{\mathrm{curv}}$.
+\end{theorem}
+
+\begin{theorem}[Computational \& Memory Complexity]
+\label{thm:complexity}
+On an $N=HW$ lattice, $\mathcal{K}(\Omega_h)$ contains $\approx 4N$ cells. Cubical reduction runs in $O(N\alpha(N))$ for $H_0$ and $O(N\log N)$ sorting + empirical planar linear scaling per channel, while TPMC memory is $O(C_{\mathrm{cls}} d_{\mathrm{feat}})$---strictly $O(1)$ with respect to dataset size $n_{\mathrm{train}}$.
+\end{theorem}
+
+\begin{theorem}[Resolution-Independent Generalization Bound]
+\label{thm:generalization}
+With probability at least $1-\zeta$ over $n$ i.i.d.\ samples and normalized landscapes $\norm{\Lambda(x)}_2 \le R_\Lambda$, prototype margin classifiers with margin $\gamma_{\mathrm{margin}} > 0$ satisfy
+\begin{equation}
+    R(h) - \widehat{R}_{\gamma_{\mathrm{margin}}}(h) \le \frac{4 C_{\mathrm{cls}} R_\Lambda^2}{\gamma_{\mathrm{margin}} \sqrt{n}} + \sqrt{\frac{\ln(1/\zeta)}{2n}},
+\end{equation}
+which is strictly independent of spatial grid resolution $N = HW$.
+\end{theorem}
+
+\begin{theorem}[Coupled Intensity--Curvature Binding Separation]
+\label{thm:binding}
+Swapping high boundary coherence ($\kappa$) between a dark cavity and a bright nodule yields identical decoupled diagrams $D_{\mathrm{int}}^\pm$ and $D_{\mathrm{curv}}$, whereas $f_{\mathrm{coupled},0.5}^-$ separates the two configurations strictly by $d_B(D_{\mathrm{coupled},0.5}^-(I_A), D_{\mathrm{coupled},0.5}^-(I_B)) \ge \frac{1}{2}\min(u_2-u_1, 0.8) > 0$.
+\end{theorem}
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Datasets and Anti-Leakage Protocol}
+We evaluate across seven cross-domain 2D benchmarks resized to $64\times 64$: five biomedical MedMNIST datasets~\cite{yang2023medmnist} (\texttt{BreastMNIST}, \texttt{RetinaMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}), satellite land-cover classification (\texttt{EuroSAT}~\cite{helber2019eurosat}), and natural grayscale apparel (\texttt{Fashion-MNIST}~\cite{xiao2017fashion}). Crucially, deterministic SHA-256 deduplication removes exact duplicate samples prior to splitting (for example reducing \texttt{BreastMNIST} from 780 to 746 unique scans), and automated leakage assertions guarantee zero cross-fold hash overlap.
+
+\paragraph{Comparators and Protocols}
+We benchmark four MFP-TDA heads (\texttt{TPMC}, \texttt{TPMC++}, \texttt{SparseMLP}, and PCA-\texttt{RBF-SVM}) against handcrafted texture baselines (\texttt{HOG-SVM}~\cite{dalal2005histograms}, \texttt{LBP-RF}~\cite{ojala2002multiresolution}), single-filtration TDA (\texttt{Single-TDA}), Weighted Euler Characteristic Transform (\texttt{WECT}~\cite{cisewski2023weighted}), a SLIC superpixel Graph Attention Network (\texttt{SLIC-GAT}~\cite{achanta2012slic,velickovic2018graph}), and three deep neural architectures trained from scratch (\texttt{ResNet-18}~\cite{he2016deep}, \texttt{MobileNetV3-Small}~\cite{howard2019searching}, and \texttt{ViT-Tiny}~\cite{dosovitskiy2021image}). We further evaluate \textbf{SWK-SVM}~\cite{carriere2017sliced}, ImageNet-pretrained \texttt{ResNet-18}, and a Hybrid \texttt{ResNet18+MFP-TDA} model. All statistical comparisons report Nadeau--Bengio corrected resampled paired $t$-tests~\cite{nadeau2003inference}, global Holm--Bonferroni corrections~\cite{holm1979simple}, Friedman--Nemenyi critical differences~\cite{demsar2006statistical}, and Bayesian correlated ROPE probabilities~\cite{benavoli2017time} ($\Delta \in [-0.01, +0.01]$).
+
+\section{Results and Analysis}
+\label{sec:results}
+\begingroup
+\renewcommand{\arraystretch}{0.86}
+\IfFileExists{../tables/tab_main_benchmark.tex}{\input{../tables/tab_main_benchmark.tex}}{}
+\IfFileExists{../tables/tab_scarcity.tex}{\input{../tables/tab_scarcity.tex}}{}
+\begin{figure*}[t]
+\centering
+\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.70\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
+\caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
+\label{fig:overlay}
+\end{figure*}
+\IfFileExists{../tables/tab_robustness.tex}{\input{../tables/tab_robustness.tex}}{}
+\IfFileExists{../tables/tab_stats_rope.tex}{\input{../tables/tab_stats_rope.tex}}{}
+\IfFileExists{../tables/tab_ablations.tex}{\input{../tables/tab_ablations.tex}}{}
+\IfFileExists{../tables/tab_pretrained_swk.tex}{\input{../tables/tab_pretrained_swk.tex}}{}
+\endgroup
+
+\subsection{Cross-Domain Classification \& Statistical Audit (Regime A)}
+Table~\ref{tab:main_benchmark} summarizes 5-fold stratified cross-validation AUROC across all seven datasets alongside trainable parameter counts. Pairwise Nadeau--Bengio tests with global Holm--Bonferroni correction and Bayesian ROPE outcomes are reported in Table~\ref{tab:stats_rope}, while the overall Friedman--Nemenyi rank ordering is illustrated in Fig.~\ref{fig:cd} alongside the Pareto accuracy--complexity trade-off in Fig.~\ref{fig:pareto}.
+
+\begin{figure}[t]
+\centering
+\IfFileExists{../figures/cd_diagram.pdf}{\includegraphics[width=0.70\columnwidth]{cd_diagram.pdf}}{\fbox{CD diagram pending}}
+\caption{Friedman--Nemenyi Critical Difference diagram across all seven datasets ($\alpha=0.05$).}
+\label{fig:cd}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{../figures/pareto_efficiency.pdf}{\includegraphics[width=0.70\columnwidth]{pareto_efficiency.pdf}}{\fbox{Pareto plot pending}}
+\caption{Mean cross-domain AUROC versus trainable parameter complexity ($\log_{10}$ scale).}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{Label Scarcity \& Zero-Shot Corruption Robustness (Regimes B--C)}
+Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency under $k \in \{5,10,20,50\}$ labeled samples per class, validating the resolution-independent generalization guarantee of Theorem~\ref{thm:generalization}. Table~\ref{tab:robustness} and Fig.~\ref{fig:robust} quantify Area Under the Robustness Curve (AURC) when clean-trained models undergo zero-shot Gaussian, Rician, Speckle, Elastic, Rotation, and Occlusion shifts.
+
+\begin{figure}[t]
+\centering
+\IfFileExists{../figures/scarcity_breastmnist.pdf}{\includegraphics[width=0.70\columnwidth]{scarcity_breastmnist.pdf}}{\fbox{Scarcity plot pending}}
+\caption{Regime B label-scarcity trajectory on deduplicated \texttt{BreastMNIST} across $k \in \{5, 10, 20, 50\}$ shots per class.}
+\label{fig:scarcity}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{../figures/robust_breastmnist.pdf}{\includegraphics[width=0.68\textwidth]{robust_breastmnist.pdf}}{\fbox{Robustness plot pending}}
+\caption{Regime C zero-shot corruption degradation curves across six clinical and geometric shifts on \texttt{BreastMNIST}.}
+\label{fig:robust}
+\end{figure*}
+
+\subsection{Ablation Studies, Pretrained Hybrid, and Unsupervised Localization}
+Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate the contribution of each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Table~\ref{tab:pretrained_swk} compares MFP-TDA against exact Sliced Wasserstein kernels, ImageNet-pretrained \texttt{ResNet-18}, and the fused Hybrid predictor. Finally, Fig.~\ref{fig:overlay} demonstrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths.
+
+\begin{figure}[htb]
+\centering
+\IfFileExists{../figures/ablation_channels.pdf}{\includegraphics[width=0.68\columnwidth]{ablation_channels.pdf}}{\fbox{Ablation plot pending}}
+\caption{Comparison of individual and combined filtration channel families across 5-fold CV.}
+\label{fig:ablation}
+\end{figure}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced MFP-TDA, a box-free, convolution-free framework combining bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds, while cross-domain evaluations across medical, remote-sensing, and natural benchmarks demonstrate strong accuracy, label efficiency, calibration, and zero-shot corruption resilience with orders-of-magnitude fewer trainable parameters than convolutional and transformer backbones.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Vishal Chandel:} Conceptualization, Methodology, Formal analysis, Software, Validation, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+All datasets used in this study (\texttt{MedMNIST v2}, \texttt{EuroSAT}, and \texttt{Fashion-MNIST}) are publicly available. The complete source code, mathematical proofs, experimental configurations, and reproducibility scripts are openly available at \url{https://github.com/Vishal442005/MFP-TDA}.
+
+{\footnotesize
+\bibliographystyle{elsarticle-num}
+\bibliography{../refs}
+}
+
+\end{document}
