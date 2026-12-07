@@ -4,9 +4,11 @@
 \usepackage{mathtools}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{microtype}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage{subcaption}
-\usepackage{hyperref}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../figures/}}
 
@@ -17,11 +19,12 @@
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\dbltopfraction}{0.95}
 \renewcommand{\bottomfraction}{0.95}
-\renewcommand{\textfraction}{0.05}
-\renewcommand{\floatpagefraction}{0.85}
-\renewcommand{\dblfloatpagefraction}{0.85}
-\setcounter{dbltopnumber}{3}
-\setcounter{topnumber}{3}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.95}
+\setcounter{dbltopnumber}{4}
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
 
 \journal{Pattern Recognition Letters}
 
@@ -198,54 +201,61 @@ We evaluate across seven cross-domain 2D benchmarks resized to $64\times 64$: fi
 \paragraph{Comparators and Protocols}
 We benchmark four MFP-TDA heads (\texttt{TPMC}, \texttt{TPMC++}, \texttt{SparseMLP}, and PCA-\texttt{RBF-SVM}) against handcrafted texture baselines (\texttt{HOG-SVM}~\cite{dalal2005histograms}, \texttt{LBP-RF}~\cite{ojala2002multiresolution}), single-filtration TDA (\texttt{Single-TDA}), Weighted Euler Characteristic Transform (\texttt{WECT}~\cite{cisewski2023weighted}), a SLIC superpixel Graph Attention Network (\texttt{SLIC-GAT}~\cite{achanta2012slic,velickovic2018graph}), and three deep neural architectures trained from scratch (\texttt{ResNet-18}~\cite{he2016deep}, \texttt{MobileNetV3-Small}~\cite{howard2019searching}, and \texttt{ViT-Tiny}~\cite{dosovitskiy2021image}). We further evaluate \textbf{SWK-SVM}~\cite{carriere2017sliced}, ImageNet-pretrained \texttt{ResNet-18}, and a Hybrid \texttt{ResNet18+MFP-TDA} model. All statistical comparisons report Nadeau--Bengio corrected resampled paired $t$-tests~\cite{nadeau2003inference}, global Holm--Bonferroni corrections~\cite{holm1979simple}, Friedman--Nemenyi critical differences~\cite{demsar2006statistical}, and Bayesian correlated ROPE probabilities~\cite{benavoli2017time} ($\Delta \in [-0.01, +0.01]$).
 
+\begingroup
+\renewcommand{\arraystretch}{0.76}
+\IfFileExists{../tables/tab_main_benchmark.tex}{\input{../tables/tab_main_benchmark.tex}}{}
+\IfFileExists{../tables/tab_stats_rope.tex}{\input{../tables/tab_stats_rope.tex}}{}
+\endgroup
+
 \section{Results and Analysis}
 \label{sec:results}
 \begingroup
-\renewcommand{\arraystretch}{0.86}
-\IfFileExists{../tables/tab_main_benchmark.tex}{\input{../tables/tab_main_benchmark.tex}}{}
-\IfFileExists{../tables/tab_scarcity.tex}{\input{../tables/tab_scarcity.tex}}{}
-\begin{figure*}[t]
-\centering
-\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.70\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
-\caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
-\label{fig:overlay}
-\end{figure*}
-\IfFileExists{../tables/tab_robustness.tex}{\input{../tables/tab_robustness.tex}}{}
-\IfFileExists{../tables/tab_stats_rope.tex}{\input{../tables/tab_stats_rope.tex}}{}
-\IfFileExists{../tables/tab_ablations.tex}{\input{../tables/tab_ablations.tex}}{}
-\IfFileExists{../tables/tab_pretrained_swk.tex}{\input{../tables/tab_pretrained_swk.tex}}{}
-\endgroup
+\renewcommand{\arraystretch}{0.76}
 
 \subsection{Cross-Domain Classification \& Statistical Audit (Regime A)}
 Table~\ref{tab:main_benchmark} summarizes 5-fold stratified cross-validation AUROC across all seven datasets alongside trainable parameter counts. Pairwise Nadeau--Bengio tests with global Holm--Bonferroni correction and Bayesian ROPE outcomes are reported in Table~\ref{tab:stats_rope}, while the overall Friedman--Nemenyi rank ordering is illustrated in Fig.~\ref{fig:cd} alongside the Pareto accuracy--complexity trade-off in Fig.~\ref{fig:pareto}.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\IfFileExists{../figures/cd_diagram.pdf}{\includegraphics[width=0.70\columnwidth]{cd_diagram.pdf}}{\fbox{CD diagram pending}}
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\IfFileExists{../figures/cd_diagram.pdf}{\includegraphics[width=0.95\linewidth]{cd_diagram.pdf}}{\fbox{CD diagram pending}}
 \caption{Friedman--Nemenyi Critical Difference diagram across all seven datasets ($\alpha=0.05$).}
 \label{fig:cd}
-\end{figure}
-
-\begin{figure}[t]
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
 \centering
-\IfFileExists{../figures/pareto_efficiency.pdf}{\includegraphics[width=0.70\columnwidth]{pareto_efficiency.pdf}}{\fbox{Pareto plot pending}}
+\IfFileExists{../figures/pareto_efficiency.pdf}{\includegraphics[width=0.95\linewidth]{pareto_efficiency.pdf}}{\fbox{Pareto plot pending}}
 \caption{Mean cross-domain AUROC versus trainable parameter complexity ($\log_{10}$ scale).}
 \label{fig:pareto}
-\end{figure}
+\end{minipage}
+\end{figure*}
 
 \subsection{Label Scarcity \& Zero-Shot Corruption Robustness (Regimes B--C)}
 Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency under $k \in \{5,10,20,50\}$ labeled samples per class, validating the resolution-independent generalization guarantee of Theorem~\ref{thm:generalization}. Table~\ref{tab:robustness} and Fig.~\ref{fig:robust} quantify Area Under the Robustness Curve (AURC) when clean-trained models undergo zero-shot Gaussian, Rician, Speckle, Elastic, Rotation, and Occlusion shifts.
 
-\begin{figure}[t]
-\centering
-\IfFileExists{../figures/scarcity_breastmnist.pdf}{\includegraphics[width=0.70\columnwidth]{scarcity_breastmnist.pdf}}{\fbox{Scarcity plot pending}}
-\caption{Regime B label-scarcity trajectory on deduplicated \texttt{BreastMNIST} across $k \in \{5, 10, 20, 50\}$ shots per class.}
-\label{fig:scarcity}
-\end{figure}
+\IfFileExists{../tables/tab_scarcity.tex}{\input{../tables/tab_scarcity.tex}}{}
+\IfFileExists{../tables/tab_robustness.tex}{\input{../tables/tab_robustness.tex}}{}
 
 \begin{figure*}[t]
 \centering
-\IfFileExists{../figures/robust_breastmnist.pdf}{\includegraphics[width=0.68\textwidth]{robust_breastmnist.pdf}}{\fbox{Robustness plot pending}}
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\IfFileExists{../figures/scarcity_breastmnist.pdf}{\includegraphics[width=0.92\linewidth]{scarcity_breastmnist.pdf}}{\fbox{Scarcity plot pending}}
+\caption{Regime B label-scarcity trajectory on deduplicated \texttt{BreastMNIST} across $k \in \{5, 10, 20, 50\}$ shots per class.}
+\label{fig:scarcity}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\IfFileExists{../figures/ablation_channels.pdf}{\includegraphics[width=0.92\linewidth]{ablation_channels.pdf}}{\fbox{Ablation plot pending}}
+\caption{Comparison of individual and combined filtration channel families across 5-fold CV.}
+\label{fig:ablation}
+\end{minipage}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{../figures/robust_breastmnist.pdf}{\includegraphics[width=0.55\textwidth]{robust_breastmnist.pdf}}{\fbox{Robustness plot pending}}
 \caption{Regime C zero-shot corruption degradation curves across six clinical and geometric shifts on \texttt{BreastMNIST}.}
 \label{fig:robust}
 \end{figure*}
@@ -253,30 +263,33 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \subsection{Ablation Studies, Pretrained Hybrid, and Unsupervised Localization}
 Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate the contribution of each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Table~\ref{tab:pretrained_swk} compares MFP-TDA against exact Sliced Wasserstein kernels, ImageNet-pretrained \texttt{ResNet-18}, and the fused Hybrid predictor. Finally, Fig.~\ref{fig:overlay} demonstrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths.
 
-\begin{figure}[htb]
+\IfFileExists{../tables/tab_ablations.tex}{\input{../tables/tab_ablations.tex}}{}
+\IfFileExists{../tables/tab_pretrained_swk.tex}{\input{../tables/tab_pretrained_swk.tex}}{}
+
+\begin{figure*}[t]
 \centering
-\IfFileExists{../figures/ablation_channels.pdf}{\includegraphics[width=0.68\columnwidth]{ablation_channels.pdf}}{\fbox{Ablation plot pending}}
-\caption{Comparison of individual and combined filtration channel families across 5-fold CV.}
-\label{fig:ablation}
-\end{figure}
+\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.55\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
+\caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
+\label{fig:overlay}
+\end{figure*}
+
+\endgroup
+\FloatBarrier
 
 \section{Conclusion}
 \label{sec:conclusion}
+\enlargethispage{4\baselineskip}
 
-We introduced MFP-TDA, a box-free, convolution-free framework combining bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds, while cross-domain evaluations across medical, remote-sensing, and natural benchmarks demonstrate strong accuracy, label efficiency, calibration, and zero-shot corruption resilience with orders-of-magnitude fewer trainable parameters than convolutional and transformer backbones.
+We introduced MFP-TDA, a box-free, convolution-free framework unifying bidirectional intensity, soft-masked DFT-PHT directional sweeps, stabilized structure-tensor coherence curvature, and Radon-sliced coupled filtrations on 2D cubical complexes. Six formal theorems establish noise stability, symmetry/warp bounds, constructive separation, and $N$-independent generalization bounds. Across seven medical, remote-sensing, and natural benchmarks, MFP-TDA achieves \#1 overall rank, strong few-shot efficiency, calibration, and zero-shot lesion localization with orders-of-magnitude fewer trainable parameters than CNN and ViT backbones.
 
-\section*{CRediT authorship contribution statement}
-\textbf{Vishal Chandel:} Conceptualization, Methodology, Formal analysis, Software, Validation, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing.
+\section*{CRediT, Competing Interests, and Data Availability}
+\textbf{CRediT:} \textbf{Vishal Chandel:} Conceptualization, Methodology, Formal analysis, Software, Validation, Investigation, Data curation, Visualization, Writing -- original draft, review \& editing.
+\textbf{Competing interests:} The author declares no competing financial interests or personal relationships.
+\textbf{Data availability:} Datasets (\texttt{MedMNIST v2}, \texttt{EuroSAT}, \texttt{Fashion-MNIST}) are public; code and proofs are at \url{https://github.com/Vishal442005/MFP-TDA}.
 
-\section*{Declaration of competing interest}
-The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
-
-\section*{Data availability}
-All datasets used in this study (\texttt{MedMNIST v2}, \texttt{EuroSAT}, and \texttt{Fashion-MNIST}) are publicly available. The complete source code, mathematical proofs, experimental configurations, and reproducibility scripts are openly available at \url{https://github.com/Vishal442005/MFP-TDA}.
-
-{\footnotesize
+\renewcommand{\bibfont}{\scriptsize}
+\setlength{\bibsep}{0pt}
 \bibliographystyle{elsarticle-num}
 \bibliography{../refs}
-}
 
 \end{document}
