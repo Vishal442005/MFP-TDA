@@ -218,6 +218,7 @@ public class MainActivity extends AppCompatActivity {
                     selectedModelIdx = spModel.getSelectedItemPosition();
                     selectedDomainIdx = spDomain.getSelectedItemPosition();
                     selectedFiltrationIdx = spFilt.getSelectedItemPosition();
+                    lastAnalysisTimeMs = 0;
                     updateHeaderBadge();
                     // Immediately re-analyze captured photo if user is currently viewing it
                     if (photoResultScroll.getVisibility() == View.VISIBLE
@@ -281,14 +282,21 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderLiveResult(TdaEngine.AnalysisResult res, ModelCatalog.ModelSpec model) {
         if (!isLiveMode) return;
-        overlayView.updateGenerators(res.h0Pairs, res.h1Pairs);
+        overlayView.updateGenerators(res.h0Pairs, res.h1Pairs, res.isTopologicalModel, res.altMarkers);
         ivLiveHeatmap.setImageBitmap(res.activeHeatmap);
+        tvHeatmapLabel.setText(res.activeMapTitle);
         livePdView.updateDiagram(res.h0Pairs, res.h1Pairs);
         liveBarView.updateBars(res.h0Pairs, res.h1Pairs);
 
-        tvLiveHud.setText(String.format(
-                Locale.US, "● H0: %d  ▲ H1: %d  |  %.1f ms",
-                res.beta0, res.beta1, res.elapsedMs));
+        if (res.isTopologicalModel) {
+            tvLiveHud.setText(String.format(
+                    Locale.US, "● H0: %d  ▲ H1: %d  |  %.1f ms",
+                    res.beta0, res.beta1, res.elapsedMs));
+        } else {
+            tvLiveHud.setText(String.format(
+                    Locale.US, "■ %s  |  %.1f ms",
+                    model.name, res.elapsedMs));
+        }
         tvLiveMeaning.setText(res.plainEnglishSummary);
         tvLivePrediction.setText(String.format(
                 Locale.US, "%s (%.1f%%)", res.predictedClass, res.confidence * 100f));
@@ -409,6 +417,21 @@ public class MainActivity extends AppCompatActivity {
         p1.setStyle(Paint.Style.STROKE);
         p1.setColor(Color.parseColor("#00E5FF"));
         p1.setStrokeWidth(scale * 1.6f);
+
+        if (!res.isTopologicalModel) {
+            Paint pAlt = new Paint(Paint.ANTI_ALIAS_FLAG);
+            pAlt.setStyle(Paint.Style.STROKE);
+            pAlt.setColor(Color.parseColor("#FFD60A"));
+            pAlt.setStrokeWidth(scale * 1.6f);
+            if (res.altMarkers != null) {
+                for (float[] pt : res.altMarkers) {
+                    float cx = pt[0] * w;
+                    float cy = pt[1] * h;
+                    canvas.drawRect(cx - scale * 5f, cy - scale * 5f, cx + scale * 5f, cy + scale * 5f, pAlt);
+                }
+            }
+            return out;
+        }
 
         for (int i = 0; i < Math.min(5, res.h0Pairs.size()); i++) {
             TdaEngine.PersistencePair p = res.h0Pairs.get(i);

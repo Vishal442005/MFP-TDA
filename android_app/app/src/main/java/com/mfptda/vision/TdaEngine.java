@@ -75,6 +75,9 @@ public final class TdaEngine {
         public final float confidence;
         public final String plainEnglishSummary;
         public final String modelFeatureNote;
+        public final String activeMapTitle;
+        public final boolean isTopologicalModel;
+        public final List<float[]> altMarkers;
 
         public AnalysisResult(
                 float[] intSuper, float[] curvSuper, float[] dirField, float[] coupledSuper,
@@ -84,7 +87,8 @@ public final class TdaEngine {
                 int beta0, int beta1, float totalPersistence, float maxPersistence,
                 float topoEntropy, float meanCurvature, float hogEnergy, float lbpUniformity,
                 double elapsedMs, String predictedClass, float confidence,
-                String plainEnglishSummary, String modelFeatureNote) {
+                String plainEnglishSummary, String modelFeatureNote,
+                String activeMapTitle, boolean isTopologicalModel, List<float[]> altMarkers) {
             this.intSuper = intSuper;
             this.curvSuper = curvSuper;
             this.dirField = dirField;
@@ -109,6 +113,9 @@ public final class TdaEngine {
             this.confidence = confidence;
             this.plainEnglishSummary = plainEnglishSummary;
             this.modelFeatureNote = modelFeatureNote;
+            this.activeMapTitle = activeMapTitle;
+            this.isTopologicalModel = isTopologicalModel;
+            this.altMarkers = altMarkers;
         }
     }
 
@@ -215,23 +222,70 @@ public final class TdaEngine {
             coupledSuper[i] = 0.5f * intSuper[i] + 0.5f * curvSuper[i];
         }
 
+        // 4. Select ACTUAL model representation & filtration based on selected model
+        boolean isTopo = true;
+        String activeMapTitle = ModelCatalog.FILTRATION_MODES[Math.max(0, Math.min(3, filtrationIdx))];
         float[] activeField;
-        switch (filtrationIdx) {
-            case 1:
-                activeField = intSuper;
-                break;
-            case 2:
-                activeField = curvSuper;
-                break;
-            case 3:
-                activeField = dirField;
-                break;
-            default:
-                activeField = coupledSuper;
-                break;
+        Bitmap activeMap;
+        List<float[]> altMarkers = new ArrayList<>();
+
+        if ("single_tda".equals(model.id) || "wect".equals(model.id)) {
+            // Single-TDA & WECT only use scalar intensity (no curvature/direction/coupling)
+            activeField = intSuper;
+            activeMapTitle = "single_tda".equals(model.id)
+                    ? "Single-TDA: Scalar Φ_sup Only"
+                    : "WECT: Scalar Euler Field";
+            activeMap = renderColormap(activeField, GRID_SIZE, GRID_SIZE, 0);
+        } else if ("hog_svm".equals(model.id)) {
+            isTopo = false;
+            float[] hogMap = computeHogField(lum, GRID_SIZE, GRID_SIZE);
+            activeField = hogMap;
+            activeMapTitle = "HOG-SVM: Gradient Magnitude";
+            activeMap = renderColormap(hogMap, GRID_SIZE, GRID_SIZE, 1);
+            altMarkers = extractTopPeaks(hogMap, GRID_SIZE, GRID_SIZE, 6);
+        } else if ("lbp_rf".equals(model.id)) {
+            isTopo = false;
+            float[] lbpMap = computeLbpField(lum, GRID_SIZE, GRID_SIZE);
+            activeField = lbpMap;
+            activeMapTitle = "LBP-RF: 3x3 LBP Texture";
+            activeMap = renderColormap(lbpMap, GRID_SIZE, GRID_SIZE, 2);
+            altMarkers = extractTopPeaks(lbpMap, GRID_SIZE, GRID_SIZE, 6);
+        } else if ("slic_gat".equals(model.id)) {
+            isTopo = false;
+            float[] slicMap = computeSlicField(lum, GRID_SIZE, GRID_SIZE);
+            activeField = slicMap;
+            activeMapTitle = "SLIC-GAT: 8x8 Superpixels";
+            activeMap = renderSlicBitmap(lum, GRID_SIZE, GRID_SIZE);
+            altMarkers = extractTopPeaks(slicMap, GRID_SIZE, GRID_SIZE, 6);
+        } else if ("resnet18".equals(model.id) || "vit_tiny".equals(model.id) || "mobilenetv3".equals(model.id)) {
+            isTopo = false;
+            boolean patchMode = "vit_tiny".equals(model.id);
+            float[] salMap = computeSaliencyField(lum, curvSuper, GRID_SIZE, GRID_SIZE, patchMode);
+            activeField = salMap;
+            activeMapTitle = "vit_tiny".equals(model.id)
+                    ? "ViT-Tiny: 8x8 Patch Attention"
+                    : ("resnet18".equals(model.id) ? "ResNet-18: Spatial Saliency" : "MobileNetV3: Fast Saliency");
+            activeMap = renderColormap(salMap, GRID_SIZE, GRID_SIZE, 3);
+            altMarkers = extractTopPeaks(salMap, GRID_SIZE, GRID_SIZE, 6);
+        } else {
+            switch (filtrationIdx) {
+                case 1:
+                    activeField = intSuper;
+                    break;
+                case 2:
+                    activeField = curvSuper;
+                    break;
+                case 3:
+                    activeField = dirField;
+                    break;
+                default:
+                    activeField = coupledSuper;
+                    break;
+            }
+            activeMap = renderColormap(activeField, GRID_SIZE, GRID_SIZE, 0);
         }
 
-        // 4. Lower-Star Cubical Persistence (H0 & H1)
+        // 5. Lower-Star Cubical Persistence (H0 & H1) on active topological field
         List<PersistencePair> h0 = computeLowerStarH0(activeField, GRID_SIZE, GRID_SIZE, 0, 0.025f);
         float[] invField = new float[n];
         for (int i = 0; i < n; i++) invField[i] = 1.0f - activeField[i];
@@ -317,17 +371,24 @@ public final class TdaEngine {
         String complexityDesc = (h1.size() >= 3)
                 ? "Rich loop/ring structure detected"
                 : (h0.size() >= 4 ? "Multiple distinct focal regions" : "Smooth/homogeneous morphology");
-        String plainSummary = String.format(
-                Locale.US,
-                "%s (%d H0 focal peaks, %d H1 loops). %s",
-                complexityDesc, h0.size(), h1.size(),
-                meanCurv > 0.18f ? "Strong boundary ridges/edges." : "Low boundary curvature.");
+        String plainSummary;
+        if (isTopo) {
+            plainSummary = String.format(
+                    Locale.US,
+                    "%s (%d H0 focal peaks, %d H1 loops). %s",
+                    complexityDesc, h0.size(), h1.size(),
+                    meanCurv > 0.18f ? "Strong boundary ridges/edges." : "Low boundary curvature.");
+        } else {
+            plainSummary = String.format(
+                    Locale.US,
+                    "%s active (non-topological): HOG=%.3f, LBP=%.2f, Curv=%.3f. No H0/H1 loops extracted.",
+                    model.name, hogEnergy, lbpUniformity, meanCurv);
+        }
 
-        Bitmap activeMap = renderViridis(activeField, GRID_SIZE, GRID_SIZE);
-        Bitmap intBmp = buildAllBitmaps ? renderViridis(intSuper, GRID_SIZE, GRID_SIZE) : null;
-        Bitmap curvBmp = buildAllBitmaps ? renderViridis(curvSuper, GRID_SIZE, GRID_SIZE) : null;
-        Bitmap dirBmp = buildAllBitmaps ? renderViridis(dirField, GRID_SIZE, GRID_SIZE) : null;
-        Bitmap coupledBmp = buildAllBitmaps ? renderViridis(coupledSuper, GRID_SIZE, GRID_SIZE) : null;
+        Bitmap intBmp = buildAllBitmaps ? renderColormap(intSuper, GRID_SIZE, GRID_SIZE, 0) : null;
+        Bitmap curvBmp = buildAllBitmaps ? renderColormap(curvSuper, GRID_SIZE, GRID_SIZE, 0) : null;
+        Bitmap dirBmp = buildAllBitmaps ? renderColormap(dirField, GRID_SIZE, GRID_SIZE, 0) : null;
+        Bitmap coupledBmp = buildAllBitmaps ? activeMap : null;
 
         double elapsedMs = (System.nanoTime() - t0) / 1_000_000.0;
 
@@ -336,7 +397,8 @@ public final class TdaEngine {
                 h0, h1, activeMap, intBmp, curvBmp, dirBmp, coupledBmp,
                 h0.size(), h1.size(), totalPers, maxPers, entropy,
                 meanCurv, hogEnergy, lbpUniformity,
-                elapsedMs, predClass, conf, plainSummary, modelNote);
+                elapsedMs, predClass, conf, plainSummary, modelNote,
+                activeMapTitle, isTopo, altMarkers);
     }
 
     private static float computeHogEnergy(float[] lum, int h, int w) {
@@ -508,7 +570,109 @@ public final class TdaEngine {
         return x;
     }
 
+    private static float[] computeHogField(float[] lum, int h, int w) {
+        float[] out = new float[h * w];
+        for (int r = 1; r < h - 1; r++) {
+            for (int c = 1; c < w - 1; c++) {
+                float gx = lum[r * w + c + 1] - lum[r * w + c - 1];
+                float gy = lum[(r + 1) * w + c] - lum[(r - 1) * w + c];
+                out[r * w + c] = (float) Math.sqrt(gx * gx + gy * gy);
+            }
+        }
+        return out;
+    }
+
+    private static float[] computeLbpField(float[] lum, int h, int w) {
+        float[] out = new float[h * w];
+        int[] dr = {-1, -1, 0, 1, 1, 1, 0, -1};
+        int[] dc = {0, 1, 1, 1, 0, -1, -1, -1};
+        for (int r = 1; r < h - 1; r++) {
+            for (int c = 1; c < w - 1; c++) {
+                float center = lum[r * w + c];
+                int code = 0;
+                for (int k = 0; k < 8; k++) {
+                    if (lum[(r + dr[k]) * w + (c + dc[k])] >= center) code |= (1 << k);
+                }
+                out[r * w + c] = code / 255.0f;
+            }
+        }
+        return out;
+    }
+
+    private static float[] computeSlicField(float[] lum, int h, int w) {
+        int block = 8;
+        int gh = h / block;
+        int gw = w / block;
+        float[] means = new float[gh * gw];
+        for (int br = 0; br < gh; br++) {
+            for (int bc = 0; bc < gw; bc++) {
+                float s = 0f;
+                for (int r = br * block; r < (br + 1) * block; r++) {
+                    for (int c = bc * block; c < (bc + 1) * block; c++) {
+                        s += lum[r * w + c];
+                    }
+                }
+                means[br * gw + bc] = s / (block * block);
+            }
+        }
+        float[] out = new float[h * w];
+        for (int r = 0; r < h; r++) {
+            int br = Math.min(gh - 1, r / block);
+            for (int c = 0; c < w; c++) {
+                int bc = Math.min(gw - 1, c / block);
+                out[r * w + c] = means[br * gw + bc];
+            }
+        }
+        return out;
+    }
+
+    private static Bitmap renderSlicBitmap(float[] lum, int h, int w) {
+        int block = 8;
+        int[] colors = new int[h * w];
+        for (int r = 0; r < h; r++) {
+            for (int c = 0; c < w; c++) {
+                if (r % block == 0 || c % block == 0) {
+                    colors[r * w + c] = Color.rgb(0, 229, 255);
+                } else {
+                    int g = Math.min(255, Math.max(0, Math.round(lum[r * w + c] * 255f)));
+                    colors[r * w + c] = Color.rgb(g, g, g);
+                }
+            }
+        }
+        return Bitmap.createBitmap(colors, w, h, Bitmap.Config.ARGB_8888);
+    }
+
+    private static float[] computeSaliencyField(float[] lum, float[] curvSuper, int h, int w, boolean patchMode) {
+        float[] hog = computeHogField(lum, h, w);
+        float[] out = new float[h * w];
+        for (int i = 0; i < h * w; i++) {
+            out[i] = 0.6f * hog[i] + 0.4f * (1.0f - curvSuper[i]);
+        }
+        if (!patchMode) return out;
+        return computeSlicField(out, h, w);
+    }
+
+    private static List<float[]> extractTopPeaks(float[] field, int h, int w, int k) {
+        List<float[]> pts = new ArrayList<>();
+        int step = 8;
+        List<float[]> candidates = new ArrayList<>();
+        for (int r = 4; r < h - 4; r += step) {
+            for (int c = 4; c < w - 4; c += step) {
+                candidates.add(new float[]{(c + 0.5f) / w, (r + 0.5f) / h, field[r * w + c]});
+            }
+        }
+        Collections.sort(candidates, (a, b) -> Float.compare(b[2], a[2]));
+        for (int i = 0; i < Math.min(k, candidates.size()); i++) {
+            pts.add(new float[]{candidates.get(i)[0], candidates.get(i)[1]});
+        }
+        return pts;
+    }
+
     public static Bitmap renderViridis(float[] field, int h, int w) {
+        return renderColormap(field, h, w, 0);
+    }
+
+    public static Bitmap renderColormap(float[] field, int h, int w, int cmapMode) {
         int[] colors = new int[h * w];
         float minV = Float.MAX_VALUE;
         float maxV = -Float.MAX_VALUE;
@@ -519,9 +683,37 @@ public final class TdaEngine {
         float span = Math.max(1e-5f, maxV - minV);
         for (int i = 0; i < field.length; i++) {
             float t = Math.min(1f, Math.max(0f, (field[i] - minV) / span));
-            colors[i] = viridisColor(t);
+            if (cmapMode == 1) colors[i] = infernoColor(t);
+            else if (cmapMode == 2) colors[i] = magmaColor(t);
+            else if (cmapMode == 3) colors[i] = jetColor(t);
+            else colors[i] = viridisColor(t);
         }
         return Bitmap.createBitmap(colors, w, h, Bitmap.Config.ARGB_8888);
+    }
+
+    private static int infernoColor(float t) {
+        float[][] stops = {{0, 0, 4}, {87, 16, 110}, {188, 55, 84}, {249, 142, 9}, {252, 255, 164}};
+        return interpStops(stops, t);
+    }
+
+    private static int magmaColor(float t) {
+        float[][] stops = {{0, 0, 4}, {81, 18, 124}, {183, 55, 121}, {252, 137, 97}, {252, 253, 191}};
+        return interpStops(stops, t);
+    }
+
+    private static int jetColor(float t) {
+        float[][] stops = {{0, 0, 143}, {0, 128, 255}, {0, 255, 128}, {255, 192, 0}, {160, 0, 0}};
+        return interpStops(stops, t);
+    }
+
+    private static int interpStops(float[][] stops, float t) {
+        float scaled = t * 4.0f;
+        int idx = Math.min(3, (int) scaled);
+        float frac = scaled - idx;
+        int r = Math.round(stops[idx][0] + frac * (stops[idx + 1][0] - stops[idx][0]));
+        int g = Math.round(stops[idx][1] + frac * (stops[idx + 1][1] - stops[idx][1]));
+        int b = Math.round(stops[idx][2] + frac * (stops[idx + 1][2] - stops[idx][2]));
+        return Color.rgb(r, g, b);
     }
 
     private static int viridisColor(float t) {

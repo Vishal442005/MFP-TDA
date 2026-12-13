@@ -17,9 +17,12 @@ public class OverlayView extends View {
 
     private final Paint h0Paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint h1Paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint altPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private List<TdaEngine.PersistencePair> h0Pairs;
     private List<TdaEngine.PersistencePair> h1Pairs;
+    private List<float[]> altMarkers;
+    private boolean isTopo = true;
 
     public OverlayView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -31,15 +34,23 @@ public class OverlayView extends View {
         h1Paint.setColor(Color.parseColor("#00E5FF"));
         h1Paint.setStrokeWidth(5.0f);
 
+        altPaint.setStyle(Paint.Style.STROKE);
+        altPaint.setColor(Color.parseColor("#FFD60A"));
+        altPaint.setStrokeWidth(5.0f);
+
         labelPaint.setColor(Color.WHITE);
         labelPaint.setTextSize(26f);
     }
 
     public void updateGenerators(
             List<TdaEngine.PersistencePair> h0,
-            List<TdaEngine.PersistencePair> h1) {
+            List<TdaEngine.PersistencePair> h1,
+            boolean isTopo,
+            List<float[]> altMarkers) {
         this.h0Pairs = h0;
         this.h1Pairs = h1;
+        this.isTopo = isTopo;
+        this.altMarkers = altMarkers;
         postInvalidate();
     }
 
@@ -49,6 +60,17 @@ public class OverlayView extends View {
         float w = getWidth();
         float h = getHeight();
         if (w <= 0 || h <= 0) return;
+
+        if (!isTopo) {
+            if (altMarkers != null) {
+                for (float[] pt : altMarkers) {
+                    float cx = pt[0] * w;
+                    float cy = pt[1] * h;
+                    canvas.drawRect(cx - 18f, cy - 18f, cx + 18f, cy + 18f, altPaint);
+                }
+            }
+            return;
+        }
 
         if (h0Pairs != null) {
             int limit = Math.min(5, h0Pairs.size());
