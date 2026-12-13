@@ -83,6 +83,14 @@ public final class ModelCatalog {
             "Directional PHT (F_dir)"
     };
 
+    public static final String[] STRESS_MODES = new String[] {
+            "Clean (No Stress)",
+            "90° Rotation",
+            "Gaussian Noise (σ=12)",
+            "Low Light + Glare",
+            "Gaussian Blur"
+    };
+
     private ModelCatalog() {}
 
     public static List<String> getModelDisplayNames() {

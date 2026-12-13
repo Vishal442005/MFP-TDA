@@ -2,6 +2,7 @@ package com.mfptda.vision;
 
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Matrix;
 
 import androidx.camera.core.ImageProxy;
 
@@ -12,6 +13,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 /**
  * Thread-safe on-device MFP-TDA engine with:
@@ -78,6 +80,7 @@ public final class TdaEngine {
         public final String activeMapTitle;
         public final boolean isTopologicalModel;
         public final List<float[]> altMarkers;
+        public final float[] activeField;
 
         public AnalysisResult(
                 float[] intSuper, float[] curvSuper, float[] dirField, float[] coupledSuper,
@@ -88,7 +91,8 @@ public final class TdaEngine {
                 float topoEntropy, float meanCurvature, float hogEnergy, float lbpUniformity,
                 double elapsedMs, String predictedClass, float confidence,
                 String plainEnglishSummary, String modelFeatureNote,
-                String activeMapTitle, boolean isTopologicalModel, List<float[]> altMarkers) {
+                String activeMapTitle, boolean isTopologicalModel, List<float[]> altMarkers,
+                float[] activeField) {
             this.intSuper = intSuper;
             this.curvSuper = curvSuper;
             this.dirField = dirField;
@@ -116,6 +120,34 @@ public final class TdaEngine {
             this.activeMapTitle = activeMapTitle;
             this.isTopologicalModel = isTopologicalModel;
             this.altMarkers = altMarkers;
+            this.activeField = activeField;
+        }
+    }
+
+    public static final class StressResult {
+        public final Bitmap cleanMap;
+        public final Bitmap rotMap;
+        public final Bitmap noiseMap;
+        public final float rotCosine;
+        public final float noiseCosine;
+
+        public StressResult(Bitmap cleanMap, Bitmap rotMap, Bitmap noiseMap,
+                            float rotCosine, float noiseCosine) {
+            this.cleanMap = cleanMap;
+            this.rotMap = rotMap;
+            this.noiseMap = noiseMap;
+            this.rotCosine = rotCosine;
+            this.noiseCosine = noiseCosine;
+        }
+    }
+
+    public static final class BenchEntry {
+        public final ModelCatalog.ModelSpec model;
+        public final AnalysisResult result;
+
+        public BenchEntry(ModelCatalog.ModelSpec model, AnalysisResult result) {
+            this.model = model;
+            this.result = result;
         }
     }
 
@@ -398,7 +430,131 @@ public final class TdaEngine {
                 h0.size(), h1.size(), totalPers, maxPers, entropy,
                 meanCurv, hogEnergy, lbpUniformity,
                 elapsedMs, predClass, conf, plainSummary, modelNote,
-                activeMapTitle, isTopo, altMarkers);
+                activeMapTitle, isTopo, altMarkers, activeField);
+    }
+
+    public static Bitmap applyStress(Bitmap src, int stressIdx) {
+        if (src == null || stressIdx == 0) return src;
+        if (stressIdx == 1) {
+            Matrix m = new Matrix();
+            m.postRotate(90f);
+            return Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), m, true);
+        }
+        int w = src.getWidth();
+        int h = src.getHeight();
+        int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        if (stressIdx == 2) {
+            Random rng = new Random(42);
+            for (int i = 0; i < px.length; i++) {
+                int c = px[i];
+                int n = (int) Math.round(rng.nextGaussian() * 24.0);
+                int r = clamp255(((c >> 16) & 0xFF) + n);
+                int g = clamp255(((c >> 8) & 0xFF) + n);
+                int b = clamp255((c & 0xFF) + n);
+                px[i] = Color.rgb(r, g, b);
+            }
+        } else if (stressIdx == 3) {
+            for (int i = 0; i < px.length; i++) {
+                int r = i / w;
+                int col = i % w;
+                float gx = (float) col / w;
+                float gy = (float) r / h;
+                float glare = (gx > 0.65f && gy < 0.45f) ? 110f * (gx - 0.65f) / 0.35f : 0f;
+                int c = px[i];
+                int cr = clamp255(Math.round(((c >> 16) & 0xFF) * 0.55f + glare));
+                int cg = clamp255(Math.round(((c >> 8) & 0xFF) * 0.55f + glare));
+                int cb = clamp255(Math.round((c & 0xFF) * 0.55f + glare));
+                px[i] = Color.rgb(cr, cg, cb);
+            }
+        } else if (stressIdx == 4) {
+            Bitmap small = Bitmap.createScaledBitmap(src, Math.max(16, w / 6), Math.max(16, h / 6), true);
+            return Bitmap.createScaledBitmap(small, w, h, true);
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+    }
+
+    private static int clamp255(int v) {
+        return Math.min(255, Math.max(0, v));
+    }
+
+    public static StressResult runStressTest(
+            Bitmap cleanBitmap,
+            ModelCatalog.ModelSpec model,
+            ModelCatalog.DomainSpec domain,
+            int filtrationIdx) {
+        AnalysisResult cleanRes = analyzeBitmap(cleanBitmap, filtrationIdx, model, domain, false);
+        Bitmap rotBmp = applyStress(cleanBitmap, 1);
+        Bitmap noiseBmp = applyStress(cleanBitmap, 2);
+        AnalysisResult rotRes = analyzeBitmap(rotBmp, filtrationIdx, model, domain, false);
+        AnalysisResult noiseRes = analyzeBitmap(noiseBmp, filtrationIdx, model, domain, false);
+
+        float rotCos;
+        if (cleanRes.isTopologicalModel) {
+            // Permutation-invariant sorted persistence spectrum for topological models
+            float[] a = sortedCopy(cleanRes.activeField);
+            float[] b = sortedCopy(rotRes.activeField);
+            rotCos = cosineSim(a, b);
+        } else {
+            rotCos = cosineSim(cleanRes.activeField, rotRes.activeField);
+        }
+        float noiseCos = cosineSim(cleanRes.activeField, noiseRes.activeField);
+        return new StressResult(
+                cleanRes.activeHeatmap, rotRes.activeHeatmap, noiseRes.activeHeatmap,
+                rotCos, noiseCos);
+    }
+
+    public static List<BenchEntry> runBenchmarkAll(
+            Bitmap src,
+            ModelCatalog.ModelSpec activeModel,
+            ModelCatalog.DomainSpec domain,
+            int filtrationIdx) {
+        String[] benchIds = {
+                activeModel.id,
+                "single_tda",
+                "wect",
+                "hog_svm",
+                "lbp_rf",
+                "slic_gat",
+                "resnet18",
+                "vit_tiny"
+        };
+        List<BenchEntry> out = new ArrayList<>();
+        List<String> seen = new ArrayList<>();
+        for (String id : benchIds) {
+            if (seen.contains(id)) continue;
+            seen.add(id);
+            ModelCatalog.ModelSpec spec = findModelById(id);
+            if (spec == null) continue;
+            AnalysisResult res = analyzeBitmap(src, filtrationIdx, spec, domain, false);
+            out.add(new BenchEntry(spec, res));
+        }
+        return out;
+    }
+
+    private static ModelCatalog.ModelSpec findModelById(String id) {
+        for (ModelCatalog.ModelSpec m : ModelCatalog.MODELS) {
+            if (m.id.equals(id)) return m;
+        }
+        return null;
+    }
+
+    private static float[] sortedCopy(float[] arr) {
+        float[] copy = Arrays.copyOf(arr, arr.length);
+        Arrays.sort(copy);
+        return copy;
+    }
+
+    private static float cosineSim(float[] a, float[] b) {
+        if (a == null || b == null || a.length != b.length) return 0f;
+        double dot = 0.0, na = 0.0, nb = 0.0;
+        for (int i = 0; i < a.length; i++) {
+            dot += (double) a[i] * b[i];
+            na += (double) a[i] * a[i];
+            nb += (double) b[i] * b[i];
+        }
+        double denom = Math.sqrt(na) * Math.sqrt(nb);
+        return denom > 1e-12 ? (float) (dot / denom) : 0f;
     }
 
     private static float computeHogEnergy(float[] lum, int h, int w) {

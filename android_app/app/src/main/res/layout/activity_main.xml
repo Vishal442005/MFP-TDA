@@ -24,31 +24,31 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MFP-TDA Vision"
+                android:text="MFP-TDA Research Lab"
                 android:textColor="#F0F6FC"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvActiveModel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="★ MFP-TDA (RBF-SVM) • BreastMNIST"
+                android:text="★ MFP-TDA (RBF-SVM) • BreastMNIST • Clean"
                 android:textColor="#58A6FF"
-                android:textSize="12sp" />
+                android:textSize="11.5sp" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnSettings"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="38dp"
             android:backgroundTint="#21262D"
             android:text="⚙ Settings"
             android:textColor="#F0F6FC"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Mode Switcher: 1. Live Feed | 2. Take Photo -->
+    <!-- Mode Switcher: Live Feed | Take Photo -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -64,7 +64,7 @@
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:backgroundTint="#238636"
-            android:text="2. Live Feed"
+            android:text="Live Feed"
             android:textColor="#FFFFFF"
             android:textSize="13sp" />
 
@@ -75,7 +75,7 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:backgroundTint="#30363D"
-            android:text="1. Take Photo"
+            android:text="Take Photo"
             android:textColor="#FFFFFF"
             android:textSize="13sp" />
     </LinearLayout>
@@ -97,7 +97,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Live Telemetry Pill -->
         <TextView
             android:id="@+id/tvLiveHud"
             android:layout_width="wrap_content"
@@ -111,7 +110,6 @@
             android:textColor="#7EE787"
             android:textSize="12sp" />
 
-        <!-- Live Legend Pill -->
         <TextView
             android:id="@+id/tvLiveLegend"
             android:layout_width="wrap_content"
@@ -125,22 +123,41 @@
             android:textColor="#C9D1D9"
             android:textSize="11sp" />
 
-        <!-- Capture Button (Visible in Take Photo mode) -->
-        <Button
-            android:id="@+id/btnCapture"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:backgroundTint="#1F6FEB"
-            android:paddingHorizontal="24dp"
-            android:text="📷 Capture &amp; Analyze 2D"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:visibility="gone" />
+        <!-- Capture + Gallery Row (Visible in Take Photo mode) -->
+        <LinearLayout
+            android:id="@+id/photoActionRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btnCapture"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#238636"
+                android:text="📷 Capture"
+                android:textColor="#FFFFFF"
+                android:textSize="13.5sp" />
+
+            <Button
+                android:id="@+id/btnGallery"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#30363D"
+                android:text="🖼 Gallery"
+                android:textColor="#FFFFFF"
+                android:textSize="13.5sp" />
+        </LinearLayout>
     </FrameLayout>
 
-    <!-- Live Multi-Interface Bottom Deck (Plain-English Meaning + 4 Interfaces) -->
+    <!-- Live Multi-Interface Bottom Deck -->
     <LinearLayout
         android:id="@+id/liveInterfacesPanel"
         android:layout_width="match_parent"
@@ -167,7 +184,6 @@
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <!-- Interface 1: Live Filtration Heatmap -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -192,7 +208,6 @@
                     android:scaleType="fitCenter" />
             </LinearLayout>
 
-            <!-- Interface 2: Live Persistence Diagram -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -215,7 +230,6 @@
                     android:layout_weight="1" />
             </LinearLayout>
 
-            <!-- Interface 3: Live Model Prediction & Metrics -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -254,7 +268,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Interface 4: Live Lifespan Barcode Strip -->
         <com.mfptda.vision.PersistenceBarView
             android:id="@+id/liveBarView"
             android:layout_width="match_parent"
@@ -262,12 +275,13 @@
             android:layout_marginTop="5dp" />
     </LinearLayout>
 
-    <!-- 2D Captured Photo Multi-Analysis View (Visible after taking photo) -->
+    <!-- Tabbed Photo / Gallery Research Lab View -->
     <ScrollView
         android:id="@+id/photoResultScroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:padding="12dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="10dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -275,203 +289,486 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- 5-Tab Bar: Overview | Fields | TDA | Stress | Bench -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:layout_height="38dp"
+                android:background="#161B22"
                 android:orientation="horizontal">
 
-                <TextView
+                <Button
+                    android:id="@+id/tabBtnOverview"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:text="2D Multi-Filtration Analysis"
-                    android:textColor="#F0F6FC"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:backgroundTint="#1F6FEB"
+                    android:padding="0dp"
+                    android:text="Overview"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
 
                 <Button
-                    android:id="@+id/btnRetake"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:backgroundTint="#30363D"
-                    android:text="Retake Photo"
-                    android:textColor="#FFFFFF"
+                    android:id="@+id/tabBtnFields"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="#21262D"
+                    android:padding="0dp"
+                    android:text="Fields"
+                    android:textColor="#C9D1D9"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/tabBtnTda"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="#21262D"
+                    android:padding="0dp"
+                    android:text="TDA"
+                    android:textColor="#C9D1D9"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/tabBtnStress"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="#21262D"
+                    android:padding="0dp"
+                    android:text="Stress"
+                    android:textColor="#C9D1D9"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/tabBtnBench"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="#21262D"
+                    android:padding="0dp"
+                    android:text="Bench"
+                    android:textColor="#C9D1D9"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- TAB 1: OVERVIEW (Side-by-Side Input vs Active Model) -->
+            <LinearLayout
+                android:id="@+id/tabOverview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="175dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:id="@+id/tvInputLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Input (Clean)"
+                            android:textColor="#C9D1D9"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:id="@+id/tvPhotoActiveLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Active Model Overlay"
+                            android:textColor="#58A6FF"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoAnnotated"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvOverviewMetrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:text="Latency: --  |  H0/H1: --  |  Pred: --"
+                    android:textColor="#7EE787"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPhotoReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textColor="#E6EDF3"
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Row 1: Annotated Photo + Intensity + Curvature -->
+            <!-- TAB 2: FIELDS (All 4 MFP-TDA Filtrations) -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="140dp"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Photo + H0/H1"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <ImageView
-                        android:id="@+id/ivPhotoAnnotated"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:scaleType="fitCenter" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginHorizontal="6dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Intensity (Φ_sup)"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <ImageView
-                        android:id="@+id/ivPhotoInt"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:scaleType="fitCenter" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Curvature (Φ_κ)"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <ImageView
-                        android:id="@+id/ivPhotoCurv"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:scaleType="fitCenter" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Row 2: Directional PHT + Coupled + Persistence Diagram -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="145dp"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Directional (F_dir)"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <ImageView
-                        android:id="@+id/ivPhotoDir"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:scaleType="fitCenter" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginHorizontal="6dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Coupled (Φ_0.50)"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <ImageView
-                        android:id="@+id/ivPhotoCoupled"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:scaleType="fitCenter" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="PD (Birth vs Death)"
-                        android:textColor="#C9D1D9"
-                        android:textSize="11sp" />
-
-                    <com.mfptda.vision.PersistenceDiagramView
-                        android:id="@+id/photoPdView"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Row 3: Persistence Barcode -->
-            <com.mfptda.vision.PersistenceBarView
-                android:id="@+id/photoBarView"
-                android:layout_width="match_parent"
-                android:layout_height="95dp"
-                android:layout_marginTop="10dp" />
-
-            <!-- Quantitative Report & Plain-English Meaning Card -->
-            <TextView
-                android:id="@+id/tvPhotoReport"
+                android:id="@+id/tabFields"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="#161B22"
-                android:padding="12dp"
-                android:text="Report loading..."
-                android:textColor="#E6EDF3"
-                android:textSize="12.5sp" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/tvPhotoExplainGuide"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="155dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Intensity (Φ_sup)"
+                            android:textColor="#C9D1D9"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoInt"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Curvature (Φ_κ)"
+                            android:textColor="#C9D1D9"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoCurv"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="155dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Directional PHT (F_dir)"
+                            android:textColor="#C9D1D9"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoDir"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="6dp">
+
+                        <TextView
+                            android:id="@+id/tvPhotoCoupledTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Coupled (Φ_0.50)"
+                            android:textColor="#58A6FF"
+                            android:textSize="11sp" />
+
+                        <ImageView
+                            android:id="@+id/ivPhotoCoupled"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="4dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:text="What This Means — Multi-Filtration Fields:\n• Intensity (Φ_sup): Tracks brightness/darkness; invariant to smooth warps.\n• Curvature (Φ_κ): Structure-tensor coherence isolating edges &amp; ridges even under glare.\n• Directional PHT (F_dir): Sweeps height across angles for rotation-invariant shape.\n• Coupled (Φ_0.50): Fuses Intensity + Curvature to bind regional contrast and boundaries."
+                    android:textColor="#C9D1D9"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <!-- TAB 3: TDA (Persistence Diagram & Barcodes) -->
+            <LinearLayout
+                android:id="@+id/tabTda"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="#161B22"
-                android:padding="12dp"
-                android:text="Guide loading..."
-                android:textColor="#C9D1D9"
-                android:textSize="12sp" />
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Persistence Diagram (H0 Births vs H1 Loops)"
+                    android:textColor="#C9D1D9"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.mfptda.vision.PersistenceDiagramView
+                    android:id="@+id/photoPdView"
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Topological Lifespan Barcodes"
+                    android:textColor="#C9D1D9"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.mfptda.vision.PersistenceBarView
+                    android:id="@+id/photoBarView"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
+                    android:id="@+id/tvTdaMeaning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textColor="#C9D1D9"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <!-- TAB 4: STRESS (Clean vs 90° Rotation vs Gaussian Noise) -->
+            <LinearLayout
+                android:id="@+id/tabStress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="135dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="5dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Clean Map"
+                            android:textColor="#C9D1D9"
+                            android:textSize="10.5sp" />
+
+                        <ImageView
+                            android:id="@+id/ivStressClean"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="3dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginHorizontal="3dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="5dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="90° Rotation"
+                            android:textColor="#C9D1D9"
+                            android:textSize="10.5sp" />
+
+                        <ImageView
+                            android:id="@+id/ivStressRot"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="3dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="3dp"
+                        android:layout_weight="1"
+                        android:background="#161B22"
+                        android:orientation="vertical"
+                        android:padding="5dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Noise (σ=12)"
+                            android:textColor="#C9D1D9"
+                            android:textSize="10.5sp" />
+
+                        <ImageView
+                            android:id="@+id/ivStressNoise"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_marginTop="3dp"
+                            android:layout_weight="1"
+                            android:scaleType="fitCenter" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvStressReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textColor="#7EE787"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- TAB 5: BENCH (All Models Visual Comparison Grid) -->
+            <LinearLayout
+                android:id="@+id/tabBench"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Visual Benchmark: Main Model vs. All Existing Models"
+                    android:textColor="#58A6FF"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/benchGridContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:text="What This Means — Model Benchmark:\n• Every card above was computed on your exact captured/gallery image.\n• MFP-TDA fuses intensity + curvature + directional PHT to preserve H0/H1 topology.\n• Single-TDA/WECT only see scalar intensity; HOG/LBP react to local edges/noise; SLIC-GAT segments into coarse blocks; ResNet-18/ViT-Tiny highlight spatial saliency."
+                    android:textColor="#C9D1D9"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnRetake"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="#21262D"
+                android:text="Retake / New Photo"
+                android:textColor="#F0F6FC"
+                android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>
 
