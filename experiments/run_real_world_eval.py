@@ -14,6 +14,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from PIL import Image
+from skimage.color import rgb2gray
+from skimage.feature import hog as sk_hog
+from skimage.feature import local_binary_pattern
+from skimage.segmentation import mark_boundaries, slic as sk_slic
 from torchvision.models import ResNet18_Weights, resnet18
 
 from baselines.classical_tda import (
@@ -325,10 +329,148 @@ def run_real_world_eval() -> dict[str, Any]:
     fig.savefig(fig_out, bbox_inches="tight", dpi=300)
     plt.close(fig)
 
+    # 5. Generate 1 side-by-side full comparison figure per real-world image (2 rows x 5 cols)
+    compare_pdfs: list[str] = []
+    for idx, (lbl, path) in enumerate(specs):
+        im = imgs_64[idx]
+        gray = rgb2gray(im)
+        flds = extract_all_filtrations(im, config=filt_cfg, channels=("int", "curv", "coupled"))
+        d_coup = compute_cubical_diagrams(
+            flds["coupled_super_01"], channel_name="coupled_super_01", min_persistence=0.015
+        )
+        gens = extract_critical_generators(flds["coupled_super_01"], top_k=4, homology_dims=(0, 1))
+
+        # Existing models outputs for this single image
+        wect_vec = wect.featurize(im[None])[0].reshape(wect.n_angles, -1)
+        _, hog_vis = sk_hog(
+            gray,
+            orientations=9,
+            pixels_per_cell=(8, 8),
+            cells_per_block=(2, 2),
+            visualize=True,
+        )
+        lbp_map = local_binary_pattern((gray * 255).astype(np.uint8), P=8, R=1, method="uniform")
+        slic_seg = sk_slic(im, n_segments=32, compactness=10.0, start_label=0)
+        slic_vis = mark_boundaries(im.astype(np.float32) / 255.0, slic_seg, color=(0.0, 0.9, 1.0))
+
+        # ResNet-18 gradient saliency on 224x224 input
+        pil224 = _load_rgb_224(path)
+        x_sal = preprocess(pil224).unsqueeze(0).requires_grad_(True)
+        logits_sal = net(x_sal)
+        top_idx = int(torch.argmax(logits_sal[0]).item())
+        logits_sal[0, top_idx].backward()
+        sal_map = x_sal.grad.detach().abs().max(dim=1)[0][0].cpu().numpy()
+        sal_map = (sal_map - sal_map.min()) / (sal_map.max() - sal_map.min() + 1e-8)
+
+        fig_c, axc = plt.subplots(2, 5, figsize=(15.0, 6.2), dpi=300)
+
+        # Row 1: Input + MFP-TDA
+        ax0 = axc[0, 0]
+        ax0.imshow(im)
+        for ig, g in enumerate(gens.get(0, [])):
+            r, c = g["birth_rc"]
+            ax0.scatter(
+                c, r, s=48, facecolors="none", edgecolors="#ff3b30", linewidths=1.5,
+                label=r"$H_0$" if ig == 0 else None,
+            )
+        for ig, g in enumerate(gens.get(1, [])):
+            if g.get("death_rc") is None:
+                continue
+            r, c = g["death_rc"]
+            ax0.scatter(
+                c, r, s=52, marker="^", facecolors="none", edgecolors="#00e5ff", linewidths=1.5,
+                label=r"$H_1$" if ig == 0 else None,
+            )
+        ax0.set_title(
+            f"Input + MFP-TDA\n($\\beta_0$={per_image_rows[idx]['beta0_coupled']}, $\\beta_1$={per_image_rows[idx]['beta1_coupled']})",
+            fontsize=8.5, fontweight="bold",
+        )
+        ax0.legend(loc="lower right", fontsize=6.5, frameon=True, framealpha=0.85)
+        ax0.set_xticks([])
+        ax0.set_yticks([])
+
+        axc[0, 1].imshow(flds["int_super"], cmap="viridis")
+        axc[0, 1].set_title("Single-TDA / Intensity\n($\\Phi_{\\mathrm{sup}}$ only)", fontsize=8.5, fontweight="bold")
+        axc[0, 1].set_xticks([])
+        axc[0, 1].set_yticks([])
+
+        axc[0, 2].imshow(flds["curv_super"], cmap="viridis")
+        axc[0, 2].set_title("MFP-TDA: Curvature\n($\\Phi_{\\kappa}$, glare-invariant)", fontsize=8.5, fontweight="bold")
+        axc[0, 2].set_xticks([])
+        axc[0, 2].set_yticks([])
+
+        axc[0, 3].imshow(flds["coupled_super_01"], cmap="viridis")
+        axc[0, 3].set_title("MFP-TDA: Coupled\n($\\Phi_{0.50}$ fused field)", fontsize=8.5, fontweight="bold")
+        axc[0, 3].set_xticks([])
+        axc[0, 3].set_yticks([])
+
+        ax_pd = axc[0, 4]
+        h0_pts = d_coup.get(0, np.empty((0, 2)))
+        h1_pts = d_coup.get(1, np.empty((0, 2)))
+        if len(h0_pts):
+            ax_pd.scatter(h0_pts[:, 0], h0_pts[:, 1], s=18, c="#ff3b30", alpha=0.85, label=r"$H_0$")
+        if len(h1_pts):
+            ax_pd.scatter(h1_pts[:, 0], h1_pts[:, 1], s=22, marker="^", c="#007aff", alpha=0.85, label=r"$H_1$")
+        ax_pd.plot([0, 1], [0, 1], "k--", lw=0.8, alpha=0.6)
+        ax_pd.set_xlim(0, 1)
+        ax_pd.set_ylim(0, 1)
+        ax_pd.set_xlabel("Birth", fontsize=7.5)
+        ax_pd.set_ylabel("Death", fontsize=7.5)
+        ax_pd.tick_params(labelsize=6.5)
+        ax_pd.set_title("MFP-TDA: Coupled PD\n(Topological summary)", fontsize=8.5, fontweight="bold")
+        ax_pd.legend(loc="lower right", fontsize=6.5, frameon=True)
+
+        # Row 2: All Existing Comparator Models
+        ax_wect = axc[1, 0]
+        t_axis = np.linspace(0, 1, wect_vec.shape[1])
+        for ang_i in range(wect_vec.shape[0]):
+            ax_wect.plot(t_axis, wect_vec[ang_i], lw=0.9, alpha=0.7)
+        ax_wect.set_xlabel("Threshold $t$", fontsize=7.5)
+        ax_wect.set_ylabel("Euler $\\chi$", fontsize=7.5)
+        ax_wect.tick_params(labelsize=6.5)
+        ax_wect.set_title("WECT (8-Angle)\n(Euler curves only)", fontsize=8.5, fontweight="bold")
+
+        axc[1, 1].imshow(hog_vis, cmap="inferno")
+        axc[1, 1].set_title("HOG-SVM\n(Orientation-sensitive)", fontsize=8.5, fontweight="bold")
+        axc[1, 1].set_xticks([])
+        axc[1, 1].set_yticks([])
+
+        axc[1, 2].imshow(lbp_map, cmap="magma")
+        axc[1, 2].set_title("LBP-RF\n(Noise-sensitive texture)", fontsize=8.5, fontweight="bold")
+        axc[1, 2].set_xticks([])
+        axc[1, 2].set_yticks([])
+
+        axc[1, 3].imshow(slic_vis)
+        axc[1, 3].set_title("SLIC-GAT\n(32 superpixel graph)", fontsize=8.5, fontweight="bold")
+        axc[1, 3].set_xticks([])
+        axc[1, 3].set_yticks([])
+
+        ax_res = axc[1, 4]
+        ax_res.imshow(np.asarray(pil224))
+        ax_res.imshow(sal_map, cmap="jet", alpha=0.45)
+        r_pred = resnet_preds[idx]
+        ax_res.set_title(
+            f"ResNet-18 Saliency\n\"{r_pred['top1_label']}\" ({r_pred['top1_prob']*100:.1f}%)",
+            fontsize=8.5, fontweight="bold",
+        )
+        ax_res.set_xticks([])
+        ax_res.set_yticks([])
+
+        fig_c.suptitle(
+            f"{lbl}: Side-by-Side Comparison of MFP-TDA (Ours) vs. All Existing Models",
+            fontsize=11.0, fontweight="bold", y=0.99,
+        )
+        plt.tight_layout()
+        c_out = Path(f"paper/prl_submission/real_world_compare_{idx + 1}.pdf")
+        fig_c.savefig(c_out, bbox_inches="tight", dpi=300)
+        plt.close(fig_c)
+        compare_pdfs.append(str(c_out))
+
     payload = {
         "per_image": per_image_rows,
         "invariance_summary": invariance_summary,
         "overlay_pdf": str(fig_out),
+        "compare_pdfs": compare_pdfs,
     }
     Path("results/real_world_eval.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print("[RealWorld] Saved results/real_world_eval.json and", fig_out)

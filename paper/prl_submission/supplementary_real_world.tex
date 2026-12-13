@@ -43,11 +43,11 @@ We apply \textbf{MFP-TDA (Ours)} alongside all existing comparator representatio
 \toprule
 Image & $\beta_0$ & $\beta_1$ & Total Pers. & Max Pers. & MFP Time & Pretrained ResNet-18 Top-1 (Conf.) \\
 \midrule
-Real-1 (Person \& Ceiling) & 12 & 6 & 1.702 & 0.577 & 73.4 ms & \texttt{harmonica} (27.9\%) \\
-Real-2 (Held Notebook) & 12 & 6 & 1.595 & 0.550 & 95.5 ms & \texttt{lab coat} (20.2\%) \\
-Real-3 (Room \& Wardrobe) & 10 & 2 & 0.917 & 0.476 & 91.1 ms & \texttt{medicine chest} (6.3\%) \\
-Real-4 (Window \& Wall) & 10 & 7 & 1.328 & 0.603 & 91.2 ms & \texttt{medicine chest} (4.3\%) \\
-Real-5 (Fan \& Glare) & 3 & 1 & 0.711 & 0.618 & 89.2 ms & \texttt{plunger} (19.2\%) \\
+Real-1 (Person \& Ceiling) & 12 & 6 & 1.702 & 0.577 & 70.9 ms & \texttt{harmonica} (27.9\%) \\
+Real-2 (Held Notebook) & 12 & 6 & 1.595 & 0.550 & 86.8 ms & \texttt{lab coat} (20.2\%) \\
+Real-3 (Room \& Wardrobe) & 10 & 2 & 0.917 & 0.476 & 88.9 ms & \texttt{medicine chest} (6.3\%) \\
+Real-4 (Window \& Wall) & 10 & 7 & 1.328 & 0.603 & 100.6 ms & \texttt{medicine chest} (4.3\%) \\
+Real-5 (Fan \& Glare) & 3 & 1 & 0.711 & 0.618 & 91.4 ms & \texttt{plunger} (19.2\%) \\
 \bottomrule
 \end{tabular}%
 }
@@ -68,13 +68,13 @@ Table~\ref{tab:rw_invariance} reports the representation cosine similarity under
 \toprule
 Method & $90^\circ$ Rotation Cosine & Noise ($\sigma=12$) Cosine & Latency (ms/img) & Feature Dim \\
 \midrule
-\textbf{MFP-TDA (Ours)} & \textbf{1.000} & 0.792 & 88.1 ms & 21,600 \\
+\textbf{MFP-TDA (Ours)} & \textbf{1.000} & 0.792 & 87.7 ms & 21,600 \\
 Single-TDA & \textbf{1.000} & 0.967 & 4.8 ms & 500 \\
-WECT & \textbf{1.000} & 0.953 & 189.2 ms & 160 \\
-HOG-SVM & 0.445 & 0.751 & 2.2 ms & 1,764 \\
-LBP-RF & \textbf{1.000} & 0.440 & 2.3 ms & 18 \\
-SLIC-GAT & \textbf{1.000} & \textbf{0.985} & 292.3 ms & 9 \\
-Pretrained-ResNet18 & 0.823 & 0.827 & 86.3 ms & 512 \\
+WECT & \textbf{1.000} & 0.953 & 247.4 ms & 160 \\
+HOG-SVM & 0.445 & 0.751 & 2.4 ms & 1,764 \\
+LBP-RF & \textbf{1.000} & 0.440 & 2.8 ms & 18 \\
+SLIC-GAT & \textbf{1.000} & \textbf{0.985} & 393.1 ms & 9 \\
+Pretrained-ResNet18 & 0.823 & 0.827 & 378.3 ms & 512 \\
 \bottomrule
 \end{tabular}%
 }
@@ -94,7 +94,45 @@ Figure~\ref{fig:rw_overlays} and Tables~\ref{tab:rw_per_image}--\ref{tab:rw_inva
     \item \textbf{Unlike CNNs (\texttt{ResNet-18}):} Deep CNNs are sensitive to $90^\circ$ orientation shifts (cosine similarity drops to $0.823$) and produce brittle, opaque ImageNet hallucinations under indoor low-light/glare shifts, whereas MFP-TDA provides exact $1.000$ discrete $SO(2)$ rotation invariance and transparent $H_0/H_1$ spatial localization.
     \item \textbf{Unlike Gradient Histograms (\texttt{HOG-SVM}):} HOG collapses under $90^\circ$ rotation (cosine similarity $0.445$) because gradient orientation bins shift with camera angle. MFP-TDA's DFT angular pooling preserves $1.000$ rotation invariance.
     \item \textbf{Unlike Micro-Texture Descriptors (\texttt{LBP-RF}):} LBP collapses under mild sensor noise ($\sigma = 12$, cosine similarity drops to $0.440$) because $3\times 3$ pixel thresholding flips under noise. MFP-TDA's smoothed structure tensor and cubical bottleneck stability preserve topological structure ($0.792$ cosine).
-    \item \textbf{Unlike Scalar/Euler TDA (\texttt{Single-TDA}, \texttt{WECT}):} While Single-TDA and WECT are rotation-invariant, they rely purely on scalar brightness or Euler counts. As visible in \textbf{Real-5 (Fan \& Glare)} in Fig.~\ref{fig:rw_overlays}, scalar intensity ($\Phi_{\mathrm{sup}}$) is overwhelmed by the bright glare on the right, whereas MFP-TDA's \textbf{Structure-Tensor Curvature ($\Phi_\kappa$)} cleanly isolates the three fan blades and ceiling grid independently of illumination, and \textbf{Coupled ($\Phi_{0.50}$)} binds both together while running $2.1\times$ faster than WECT ($88.1$ vs.\ $189.2$ ms/img) and $3.3\times$ faster than SLIC-GAT ($292.3$ ms/img).
+    \item \textbf{Unlike Scalar/Euler TDA (\texttt{Single-TDA}, \texttt{WECT}):} While Single-TDA and WECT are rotation-invariant, they rely purely on scalar brightness or Euler counts. As visible in \textbf{Real-5 (Fan \& Glare)} in Fig.~\ref{fig:rw_overlays} and Fig.~\ref{fig:rw_cmp_5}, scalar intensity ($\Phi_{\mathrm{sup}}$) is overwhelmed by the bright glare on the right, whereas MFP-TDA's \textbf{Structure-Tensor Curvature ($\Phi_\kappa$)} cleanly isolates the three fan blades and ceiling grid independently of illumination, and \textbf{Coupled ($\Phi_{0.50}$)} binds both together while running $2.8\times$ faster than WECT ($87.7$ vs.\ $247.4$ ms/img) and $4.5\times$ faster than SLIC-GAT ($393.1$ ms/img).
 \end{enumerate}
+
+\section{Per-Image Side-by-Side Comparison Across All Existing Models}
+Figures~\ref{fig:rw_cmp_1}--\ref{fig:rw_cmp_5} present one complete side-by-side figure for each of the five real-world captures, comparing \textbf{MFP-TDA (Ours)} (top row: $H_0/H_1$ localization, Intensity $\Phi_{\mathrm{sup}}$, Curvature $\Phi_\kappa$, Coupled $\Phi_{0.50}$, and Coupled Persistence Diagram) directly against all existing comparator representations (bottom row: \texttt{WECT} 8-angle Euler curves, \texttt{HOG-SVM} gradient field, \texttt{LBP-RF} texture map, \texttt{SLIC-GAT} 32-region superpixel graph, and ImageNet-pretrained \texttt{ResNet-18} gradient saliency with its top-1 prediction).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{real_world_compare_1.pdf}
+\caption{\textbf{Real-1 (Person \& Ceiling):} Side-by-side comparison of MFP-TDA (top) vs.\ all existing models (bottom).}
+\label{fig:rw_cmp_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{real_world_compare_2.pdf}
+\caption{\textbf{Real-2 (Held Notebook):} Side-by-side comparison of MFP-TDA (top) vs.\ all existing models (bottom).}
+\label{fig:rw_cmp_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{real_world_compare_3.pdf}
+\caption{\textbf{Real-3 (Room \& Wardrobe):} Side-by-side comparison of MFP-TDA (top) vs.\ all existing models (bottom).}
+\label{fig:rw_cmp_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{real_world_compare_4.pdf}
+\caption{\textbf{Real-4 (Window \& Wall):} Side-by-side comparison of MFP-TDA (top) vs.\ all existing models (bottom).}
+\label{fig:rw_cmp_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{real_world_compare_5.pdf}
+\caption{\textbf{Real-5 (Fan \& Glare):} Side-by-side comparison of MFP-TDA (top) vs.\ all existing models (bottom).}
+\label{fig:rw_cmp_5}
+\end{figure}
 
 \end{document}
