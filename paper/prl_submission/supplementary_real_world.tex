@@ -38,7 +38,7 @@ We apply \textbf{MFP-TDA (Ours)} alongside all existing comparator representatio
 \centering
 \caption{Per-image results on the 5 real-world camera captures: MFP-TDA coupled Betti counts ($\beta_0, \beta_1$), total/max persistence, extraction time, and zero-shot ImageNet-pretrained \texttt{ResNet-18} top-1 output.}
 \label{tab:rw_per_image}
-\small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccl}
 \toprule
 Image & $\beta_0$ & $\beta_1$ & Total Pers. & Max Pers. & MFP Time & Pretrained ResNet-18 Top-1 (Conf.) \\
@@ -49,7 +49,8 @@ Real-3 (Room \& Wardrobe) & 10 & 2 & 0.917 & 0.476 & 91.1 ms & \texttt{medicine 
 Real-4 (Window \& Wall) & 10 & 7 & 1.328 & 0.603 & 91.2 ms & \texttt{medicine chest} (4.3\%) \\
 Real-5 (Fan \& Glare) & 3 & 1 & 0.711 & 0.618 & 89.2 ms & \texttt{plunger} (19.2\%) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 As shown in Table~\ref{tab:rw_per_image}, \textbf{Pretrained ResNet-18} fails severely under real-world indoor domain shift and low light, hallucinating unrelated ImageNet classes (\texttt{harmonica}, \texttt{lab coat}, \texttt{medicine chest}, \texttt{plunger}) with low confidence ($4.3\%$--$27.9\%$). In contrast, \textbf{MFP-TDA} extracts stable, physically meaningful topological invariants: for example, detecting $\beta_1 = 7$ enclosed loops corresponding to the multi-pane window frames in \textbf{Real-4} and isolating the high-persistence ceiling fan structure ($\text{Max Pers.} = 0.618$) in \textbf{Real-5} despite intense light glare.
@@ -62,7 +63,7 @@ Table~\ref{tab:rw_invariance} reports the representation cosine similarity under
 \centering
 \caption{Mean feature cosine similarity under $90^\circ$ rotation and Gaussian sensor noise ($\sigma = 12$) across the 5 real-world captures, alongside feature dimensionality and extraction latency.}
 \label{tab:rw_invariance}
-\small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 Method & $90^\circ$ Rotation Cosine & Noise ($\sigma=12$) Cosine & Latency (ms/img) & Feature Dim \\
@@ -75,7 +76,8 @@ LBP-RF & \textbf{1.000} & 0.440 & 2.3 ms & 18 \\
 SLIC-GAT & \textbf{1.000} & \textbf{0.985} & 292.3 ms & 9 \\
 Pretrained-ResNet18 & 0.823 & 0.827 & 86.3 ms & 512 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \section{What Makes MFP-TDA Fundamentally Different from Existing Models}
