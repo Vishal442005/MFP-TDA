@@ -228,7 +228,7 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \end{figure*}
 
 \subsection{Ablation Studies, Pretrained Hybrid, and Unsupervised Localization}
-Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate the contribution of each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Table~\ref{tab:pretrained_swk} compares MFP-TDA against exact Sliced Wasserstein kernels, ImageNet-pretrained \texttt{ResNet-18}, and the fused Hybrid predictor. Finally, Fig.~\ref{fig:overlay} demonstrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths.
+Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate the contribution of each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Table~\ref{tab:pretrained_swk} compares MFP-TDA against exact Sliced Wasserstein kernels, ImageNet-pretrained \texttt{ResNet-18}, and the fused Hybrid predictor. Finally, Fig.~\ref{fig:overlay} demonstrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths across representative images from all seven benchmarks: MedMNIST v2~\cite{yang2023medmnist} (\texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, \texttt{RetinaMNIST}), \texttt{EuroSAT}~\cite{helber2019eurosat}, and \texttt{Fashion-MNIST}~\cite{xiao2017fashion}.
 
 \begin{figure}[t]
 \centering
@@ -239,8 +239,8 @@ Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablatio
 
 \begin{figure*}[t]
 \centering
-\IfFileExists{figures/overlay_breastmnist.pdf}{\includegraphics[width=0.95\textwidth]{figures/overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
-\caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
+\IfFileExists{figures/overlay_all_datasets.pdf}{\includegraphics[width=0.95\textwidth]{figures/overlay_all_datasets.pdf}}{\fbox{Overlay plot pending}}
+\caption{Unsupervised topological explainability overlays across representative samples from all seven datasets: \texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, and \texttt{RetinaMNIST} (MedMNIST v2~\cite{yang2023medmnist}), \texttt{EuroSAT}~\cite{helber2019eurosat}, and \texttt{Fashion-MNIST}~\cite{xiao2017fashion}. Top row: input images with critical $H_0$ births (red circles) and $H_1$ loops (cyan triangles); bottom row: coupled intensity--curvature filtrations ($\Phi_{0.50}$).}
 \label{fig:overlay}
 \end{figure*}
 

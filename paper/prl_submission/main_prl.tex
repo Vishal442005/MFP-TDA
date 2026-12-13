@@ -271,15 +271,15 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \end{figure*}
 
 \subsection{Ablation Studies, Pretrained Hybrid, and Unsupervised Localization}
-Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Individually, \texttt{dir\_only} reaches $0.806$ AUROC on \texttt{BreastMNIST} while \texttt{int\_only} reaches $0.810$ on \texttt{DermaMNIST}; enabling \texttt{opponent} RGB channels boosts \texttt{DermaMNIST} from $0.686$ to $0.728$ AUROC, and DFT angular pooling improves accuracy across both datasets. Table~\ref{tab:pretrained_swk} shows that fusing MFP-TDA with ImageNet-pretrained \texttt{ResNet-18} consistently outperforms both standalone \texttt{Pretrained-ResNet18} and \texttt{SWK-SVM} across all four medical benchmarks (up to $+5.8\%$ AUROC on \texttt{DermaMNIST}). Finally, Fig.~\ref{fig:overlay} illustrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths, achieving a $1.000$ combined top-$k$ hit rate across 80 lesion phantoms versus $0.325$ random and $0.288$ center priors.
+Systematic 7-axis ablations (Table~\ref{tab:ablations} and Fig.~\ref{fig:ablation}) isolate each filtration channel, vectorization mode, classifier head, homology dimension, pre-smoothing scale, color space, and DFT angular pooling. Individually, \texttt{dir\_only} reaches $0.806$ AUROC on \texttt{BreastMNIST} while \texttt{int\_only} reaches $0.810$ on \texttt{DermaMNIST}; enabling \texttt{opponent} RGB channels boosts \texttt{DermaMNIST} from $0.686$ to $0.728$ AUROC, and DFT angular pooling improves accuracy across both datasets. Table~\ref{tab:pretrained_swk} shows that fusing MFP-TDA with ImageNet-pretrained \texttt{ResNet-18} consistently outperforms both standalone \texttt{Pretrained-ResNet18} and \texttt{SWK-SVM} across all four medical benchmarks (up to $+5.8\%$ AUROC on \texttt{DermaMNIST}). Finally, Fig.~\ref{fig:overlay} illustrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths on representative samples from all seven benchmark datasets---specifically the five biomedical cohorts from MedMNIST v2~\cite{yang2023medmnist} (\texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, \texttt{RetinaMNIST}), satellite imagery from \texttt{EuroSAT}~\cite{helber2019eurosat}, and grayscale apparel from \texttt{Fashion-MNIST}~\cite{xiao2017fashion}---achieving a $1.000$ combined top-$k$ hit rate across 80 lesion phantoms versus $0.325$ random and $0.288$ center priors.
 
 \IfFileExists{../tables/tab_ablations.tex}{\input{../tables/tab_ablations.tex}}{}
 \IfFileExists{../tables/tab_pretrained_swk.tex}{\input{../tables/tab_pretrained_swk.tex}}{}
 
 \begin{figure*}[t]
 \centering
-\IfFileExists{../figures/overlay_breastmnist.pdf}{\includegraphics[width=0.95\textwidth]{overlay_breastmnist.pdf}}{\fbox{Overlay plot pending}}
-\caption{Unsupervised topological explainability overlay on \texttt{BreastMNIST}: input scan with critical $H_0$ births (circles) and $H_1$ loops (triangles), complementary intensity/curvature/coupled filtrations, and coupled persistence diagram.}
+\IfFileExists{../figures/overlay_all_datasets.pdf}{\includegraphics[width=0.84\textwidth]{overlay_all_datasets.pdf}}{\fbox{Overlay plot pending}}
+\caption{Unsupervised topological explainability overlays across representative samples from all seven datasets: \texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, and \texttt{RetinaMNIST} (from MedMNIST v2~\cite{yang2023medmnist}), \texttt{EuroSAT}~\cite{helber2019eurosat}, and \texttt{Fashion-MNIST}~\cite{xiao2017fashion}. Top row: input images with critical $H_0$ births (red circles) and $H_1$ loops (cyan triangles); bottom row: coupled intensity--curvature filtrations ($\Phi_{0.50}$).}
 \label{fig:overlay}
 \end{figure*}
 
@@ -297,6 +297,7 @@ On clean full-data natural or high-contrast X-ray benchmarks, \texttt{HOG-SVM} l
 \textbf{Competing interests:} The author declares no competing financial interests or personal relationships.
 \textbf{Data availability:} Datasets (\texttt{MedMNIST v2}, \texttt{EuroSAT}, \texttt{Fashion-MNIST}) are public; code and proofs are at \url{https://github.com/Vishal442005/MFP-TDA}.
 
+\FloatBarrier
 \renewcommand{\bibfont}{\fontsize{6.5}{7.4}\selectfont}
 \setlength{\bibsep}{0pt}
 \bibliographystyle{elsarticle-num}

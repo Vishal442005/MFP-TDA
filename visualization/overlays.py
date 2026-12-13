@@ -120,3 +120,81 @@ def save_topological_overlay(
     fig.savefig(out, bbox_inches="tight", dpi=300)
     plt.close(fig)
     return out
+
+
+def save_multi_dataset_overlay(
+    samples: list[tuple[str, np.ndarray]],
+    out_path: str | Path,
+    filt_cfg: FiltrationConfig | None = None,
+    title: str = "MFP-TDA Unsupervised Critical H0/H1 Localization Across All Seven Datasets",
+    top_k: int = 3,
+) -> Path:
+    """Save 2xN vector PDF showing raw+H0/H1 (top) and coupled filtration (bottom) per dataset."""
+    cfg = filt_cfg or FiltrationConfig(rgb_mode="opponent", sigma_pre=0.85, kappa_gain=4.0)
+    n_ds = len(samples)
+    fig, axes = plt.subplots(2, n_ds, figsize=(2.2 * n_ds, 4.4), dpi=300)
+    if n_ds == 1:
+        axes = axes[:, None]
+
+    for col, (ds_label, image) in enumerate(samples):
+        fields = extract_all_filtrations(image, config=cfg, channels=("int", "curv", "coupled"))
+        fld = fields["coupled_super_01"]
+        gens = extract_critical_generators(fld, top_k=top_k, homology_dims=(0, 1))
+
+        ax_top = axes[0, col]
+        if image.ndim == 2:
+            ax_top.imshow(image, cmap="gray")
+        else:
+            ax_top.imshow(image)
+        for idx, g in enumerate(gens.get(0, [])):
+            r, c = g["birth_rc"]
+            ax_top.scatter(
+                c,
+                r,
+                s=45,
+                facecolors="none",
+                edgecolors="#ff3b30",
+                linewidths=1.4,
+                label=r"$H_0$ birth" if (col == 0 and idx == 0) else None,
+            )
+        for idx, g in enumerate(gens.get(1, [])):
+            if g.get("death_rc") is None:
+                continue
+            r, c = g["death_rc"]
+            ax_top.scatter(
+                c,
+                r,
+                s=50,
+                marker="^",
+                facecolors="none",
+                edgecolors="#00e5ff",
+                linewidths=1.4,
+                label=r"$H_1$ loop" if (col == 0 and idx == 0) else None,
+            )
+        ax_top.set_title(ds_label, fontsize=8.5, fontweight="bold")
+        if col == 0:
+            ax_top.legend(loc="lower right", fontsize=6.0, frameon=True, framealpha=0.85)
+        ax_top.axis("off")
+
+        ax_bot = axes[1, col]
+        ax_bot.imshow(fld, cmap="viridis")
+        for g in gens.get(0, []):
+            r, c = g["birth_rc"]
+            ax_bot.scatter(c, r, s=36, c="#ff5252", edgecolors="white", linewidths=0.6)
+        for g in gens.get(1, []):
+            if g.get("death_rc") is None:
+                continue
+            r, c = g["death_rc"]
+            ax_bot.scatter(c, r, s=40, marker="^", c="#40c4ff", edgecolors="black", linewidths=0.6)
+        if col == 0:
+            ax_bot.set_ylabel(r"Coupled ($\Phi_{0.50}$)", fontsize=8.0)
+        ax_bot.set_xticks([])
+        ax_bot.set_yticks([])
+
+    fig.suptitle(title, fontsize=10.5, y=1.01)
+    plt.tight_layout()
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, bbox_inches="tight", dpi=300)
+    plt.close(fig)
+    return out
