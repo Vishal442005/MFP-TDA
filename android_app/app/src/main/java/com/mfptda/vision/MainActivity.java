@@ -54,11 +54,13 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tvActiveModel;
     private TextView tvLiveHud;
+    private TextView tvLiveMeaning;
     private TextView tvHeatmapLabel;
     private TextView tvLivePrediction;
     private TextView tvLiveStats;
     private ImageView ivLiveHeatmap;
     private PersistenceDiagramView livePdView;
+    private PersistenceBarView liveBarView;
 
     private Button btnModeLive;
     private Button btnModePhoto;
@@ -67,15 +69,19 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivPhotoAnnotated;
     private ImageView ivPhotoInt;
     private ImageView ivPhotoCurv;
+    private ImageView ivPhotoDir;
     private ImageView ivPhotoCoupled;
     private PersistenceDiagramView photoPdView;
+    private PersistenceBarView photoBarView;
     private TextView tvPhotoReport;
+    private TextView tvPhotoExplainGuide;
 
-    private int selectedModelIdx = 0;
-    private int selectedDomainIdx = 0;
-    private int selectedFiltrationIdx = 0;
-    private boolean isLiveMode = true;
+    private volatile int selectedModelIdx = 0;
+    private volatile int selectedDomainIdx = 0;
+    private volatile int selectedFiltrationIdx = 0;
+    private volatile boolean isLiveMode = true;
     private long lastAnalysisTimeMs = 0;
+    private Bitmap lastCapturedBitmap = null;
 
     private ImageCapture imageCapture;
     private ExecutorService cameraExecutor;
@@ -93,11 +99,13 @@ public class MainActivity extends AppCompatActivity {
 
         tvActiveModel = findViewById(R.id.tvActiveModel);
         tvLiveHud = findViewById(R.id.tvLiveHud);
+        tvLiveMeaning = findViewById(R.id.tvLiveMeaning);
         tvHeatmapLabel = findViewById(R.id.tvHeatmapLabel);
         tvLivePrediction = findViewById(R.id.tvLivePrediction);
         tvLiveStats = findViewById(R.id.tvLiveStats);
         ivLiveHeatmap = findViewById(R.id.ivLiveHeatmap);
         livePdView = findViewById(R.id.livePdView);
+        liveBarView = findViewById(R.id.liveBarView);
 
         btnModeLive = findViewById(R.id.btnModeLive);
         btnModePhoto = findViewById(R.id.btnModePhoto);
@@ -108,9 +116,12 @@ public class MainActivity extends AppCompatActivity {
         ivPhotoAnnotated = findViewById(R.id.ivPhotoAnnotated);
         ivPhotoInt = findViewById(R.id.ivPhotoInt);
         ivPhotoCurv = findViewById(R.id.ivPhotoCurv);
+        ivPhotoDir = findViewById(R.id.ivPhotoDir);
         ivPhotoCoupled = findViewById(R.id.ivPhotoCoupled);
         photoPdView = findViewById(R.id.photoPdView);
+        photoBarView = findViewById(R.id.photoBarView);
         tvPhotoReport = findViewById(R.id.tvPhotoReport);
+        tvPhotoExplainGuide = findViewById(R.id.tvPhotoExplainGuide);
 
         cameraExecutor = Executors.newSingleThreadExecutor();
 
@@ -170,10 +181,9 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(t1);
 
         Spinner spModel = new Spinner(this);
-        ArrayAdapter<String> modelAdapter = new ArrayAdapter<>(
+        spModel.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item,
-                ModelCatalog.getModelDisplayNames());
-        spModel.setAdapter(modelAdapter);
+                ModelCatalog.getModelDisplayNames()));
         spModel.setSelection(selectedModelIdx);
         layout.addView(spModel);
 
@@ -183,23 +193,21 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(t2);
 
         Spinner spDomain = new Spinner(this);
-        ArrayAdapter<String> domAdapter = new ArrayAdapter<>(
+        spDomain.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item,
-                ModelCatalog.getDomainNames());
-        spDomain.setAdapter(domAdapter);
+                ModelCatalog.getDomainNames()));
         spDomain.setSelection(selectedDomainIdx);
         layout.addView(spDomain);
 
         TextView t3 = new TextView(this);
-        t3.setText("Select Live Filtration Channel:");
+        t3.setText("Select Active Filtration Channel:");
         t3.setPadding(0, 24, 0, 8);
         layout.addView(t3);
 
         Spinner spFilt = new Spinner(this);
-        ArrayAdapter<String> filtAdapter = new ArrayAdapter<>(
+        spFilt.setAdapter(new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item,
-                ModelCatalog.FILTRATION_MODES);
-        spFilt.setAdapter(filtAdapter);
+                ModelCatalog.FILTRATION_MODES));
         spFilt.setSelection(selectedFiltrationIdx);
         layout.addView(spFilt);
 
@@ -211,6 +219,11 @@ public class MainActivity extends AppCompatActivity {
                     selectedDomainIdx = spDomain.getSelectedItemPosition();
                     selectedFiltrationIdx = spFilt.getSelectedItemPosition();
                     updateHeaderBadge();
+                    // Immediately re-analyze captured photo if user is currently viewing it
+                    if (photoResultScroll.getVisibility() == View.VISIBLE
+                            && lastCapturedBitmap != null) {
+                        cameraExecutor.execute(() -> runPhotoAnalysis(lastCapturedBitmap));
+                    }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -234,20 +247,21 @@ public class MainActivity extends AppCompatActivity {
                         .build();
 
                 analysis.setAnalyzer(cameraExecutor, image -> {
-                    long now = System.currentTimeMillis();
-                    if (!isLiveMode || (now - lastAnalysisTimeMs) < 90) {
-                        image.close();
-                        return;
-                    }
-                    lastAnalysisTimeMs = now;
-                    Bitmap bmp = previewView.getBitmap();
-                    image.close();
-                    if (bmp != null) {
+                    try {
+                        long now = System.currentTimeMillis();
+                        if (!isLiveMode || (now - lastAnalysisTimeMs) < 90) {
+                            return;
+                        }
+                        lastAnalysisTimeMs = now;
                         ModelCatalog.ModelSpec m = ModelCatalog.MODELS.get(selectedModelIdx);
                         ModelCatalog.DomainSpec d = ModelCatalog.DOMAINS.get(selectedDomainIdx);
-                        TdaEngine.AnalysisResult res = TdaEngine.analyzeBitmap(
-                                bmp, selectedFiltrationIdx, m, d, false);
+                        // Thread-safe direct YUV luminance extraction (never calls PreviewView.getBitmap)
+                        TdaEngine.AnalysisResult res = TdaEngine.analyzeImageProxy(
+                                image, selectedFiltrationIdx, m, d);
                         runOnUiThread(() -> renderLiveResult(res, m));
+                    } catch (Throwable ignored) {
+                    } finally {
+                        image.close();
                     }
                 });
 
@@ -270,17 +284,19 @@ public class MainActivity extends AppCompatActivity {
         overlayView.updateGenerators(res.h0Pairs, res.h1Pairs);
         ivLiveHeatmap.setImageBitmap(res.activeHeatmap);
         livePdView.updateDiagram(res.h0Pairs, res.h1Pairs);
+        liveBarView.updateBars(res.h0Pairs, res.h1Pairs);
 
         tvLiveHud.setText(String.format(
-                Locale.US, "H0: %d  |  H1: %d  |  %.1f ms",
+                Locale.US, "● H0: %d  ▲ H1: %d  |  %.1f ms",
                 res.beta0, res.beta1, res.elapsedMs));
+        tvLiveMeaning.setText(res.plainEnglishSummary);
         tvLivePrediction.setText(String.format(
                 Locale.US, "%s (%.1f%%)", res.predictedClass, res.confidence * 100f));
         tvLiveStats.setText(String.format(
                 Locale.US,
-                "Model: %s\nParams: %s • Rank: %s\nMaxPers: %.2f • Ent: %.2f",
+                "Model: %s (%s)\nRank: %s • Curv: %.3f\nHOG: %.3f • LBP: %.2f",
                 model.name, model.paramsLabel, model.friedmanRank,
-                res.maxPersistence, res.topoEntropy));
+                res.meanCurvature, res.hogEnergy, res.lbpUniformity));
     }
 
     private void captureAndAnalyzePhoto() {
@@ -290,46 +306,15 @@ public class MainActivity extends AppCompatActivity {
         imageCapture.takePicture(cameraExecutor, new ImageCapture.OnImageCapturedCallback() {
             @Override
             public void onCaptureSuccess(@NonNull ImageProxy image) {
-                Bitmap raw = imageProxyToBitmap(image);
-                image.close();
+                Bitmap raw = null;
+                try {
+                    raw = imageProxyToBitmap(image);
+                } finally {
+                    image.close();
+                }
                 if (raw == null) return;
-
-                ModelCatalog.ModelSpec m = ModelCatalog.MODELS.get(selectedModelIdx);
-                ModelCatalog.DomainSpec d = ModelCatalog.DOMAINS.get(selectedDomainIdx);
-                TdaEngine.AnalysisResult res = TdaEngine.analyzeBitmap(
-                        raw, selectedFiltrationIdx, m, d, true);
-                Bitmap annotated = drawGeneratorsOnPhoto(raw, res);
-
-                runOnUiThread(() -> {
-                    cameraContainer.setVisibility(View.GONE);
-                    liveInterfacesPanel.setVisibility(View.GONE);
-                    photoResultScroll.setVisibility(View.VISIBLE);
-
-                    ivPhotoAnnotated.setImageBitmap(annotated);
-                    ivPhotoInt.setImageBitmap(res.intBitmap);
-                    ivPhotoCurv.setImageBitmap(res.curvBitmap);
-                    ivPhotoCoupled.setImageBitmap(res.coupledBitmap);
-                    photoPdView.updateDiagram(res.h0Pairs, res.h1Pairs);
-
-                    tvPhotoReport.setText(String.format(
-                            Locale.US,
-                            "Active Model: %s (%s)\n"
-                                    + "Params: %s  |  Friedman Rank: %s\n"
-                                    + "Domain Preset: %s (%s)\n"
-                                    + "Predicted Class: %s (Confidence: %.1f%%)\n"
-                                    + "----------------------------------------\n"
-                                    + "2D Cubical Persistence Summary:\n"
-                                    + "  • H0 Components (β0): %d\n"
-                                    + "  • H1 Loops (β1): %d\n"
-                                    + "  • Total Persistence: %.3f\n"
-                                    + "  • Max Lifespan: %.3f\n"
-                                    + "  • Topological Entropy: %.3f\n"
-                                    + "  • On-Device Runtime: %.2f ms",
-                            m.name, m.category, m.paramsLabel, m.friedmanRank,
-                            d.name, d.source, res.predictedClass, res.confidence * 100f,
-                            res.beta0, res.beta1, res.totalPersistence,
-                            res.maxPersistence, res.topoEntropy, res.elapsedMs));
-                });
+                lastCapturedBitmap = raw;
+                runPhotoAnalysis(raw);
             }
 
             @Override
@@ -339,6 +324,59 @@ public class MainActivity extends AppCompatActivity {
                         "Capture failed: " + exception.getMessage(),
                         Toast.LENGTH_SHORT).show());
             }
+        });
+    }
+
+    private void runPhotoAnalysis(Bitmap raw) {
+        ModelCatalog.ModelSpec m = ModelCatalog.MODELS.get(selectedModelIdx);
+        ModelCatalog.DomainSpec d = ModelCatalog.DOMAINS.get(selectedDomainIdx);
+        TdaEngine.AnalysisResult res = TdaEngine.analyzeBitmap(
+                raw, selectedFiltrationIdx, m, d, true);
+        Bitmap annotated = drawGeneratorsOnPhoto(raw, res);
+
+        runOnUiThread(() -> {
+            cameraContainer.setVisibility(View.GONE);
+            liveInterfacesPanel.setVisibility(View.GONE);
+            photoResultScroll.setVisibility(View.VISIBLE);
+
+            ivPhotoAnnotated.setImageBitmap(annotated);
+            ivPhotoInt.setImageBitmap(res.intBitmap);
+            ivPhotoCurv.setImageBitmap(res.curvBitmap);
+            ivPhotoDir.setImageBitmap(res.dirBitmap);
+            ivPhotoCoupled.setImageBitmap(res.coupledBitmap);
+            photoPdView.updateDiagram(res.h0Pairs, res.h1Pairs);
+            photoBarView.updateBars(res.h0Pairs, res.h1Pairs);
+
+            tvPhotoReport.setText(String.format(
+                    Locale.US,
+                    "Active Model: %s (%s)\n"
+                            + "Params: %s  |  Friedman Rank: %s\n"
+                            + "Domain Preset: %s (%s)\n"
+                            + "Predicted Class: %s (Confidence: %.1f%%)\n"
+                            + "Model Behavior: %s\n"
+                            + "----------------------------------------\n"
+                            + "Summary: %s\n"
+                            + "  • H0 Focal Peaks (β0): %d  |  H1 Loops (β1): %d\n"
+                            + "  • Total Persistence: %.3f  |  Max Lifespan: %.3f\n"
+                            + "  • Topological Entropy: %.3f  |  Curvature: %.3f\n"
+                            + "  • HOG Gradient Energy: %.3f  |  LBP Uniformity: %.2f\n"
+                            + "  • On-Device Runtime: %.2f ms",
+                    m.name, m.category, m.paramsLabel, m.friedmanRank,
+                    d.name, d.source, res.predictedClass, res.confidence * 100f,
+                    res.modelFeatureNote, res.plainEnglishSummary,
+                    res.beta0, res.beta1, res.totalPersistence, res.maxPersistence,
+                    res.topoEntropy, res.meanCurvature,
+                    res.hogEnergy, res.lbpUniformity, res.elapsedMs));
+
+            tvPhotoExplainGuide.setText(
+                    "What Every Visual & Metric Means:\n"
+                            + "• Red Circles (H0 Births): Isolated bright/dark focal regions, nodules, or objects.\n"
+                            + "• Cyan Triangles (H1 Loops): Enclosed rings, boundaries, cavities, or vessel loops.\n"
+                            + "• Intensity (Φ_sup): Tracks brightness/darkness; invariant to smooth warps.\n"
+                            + "• Curvature (Φ_κ): Structure-tensor coherence highlighting sharp ridges & edges.\n"
+                            + "• Directional (F_dir): Angled height sweep giving rotation-invariant shape info.\n"
+                            + "• Coupled (Φ_0.50): Binds intensity + curvature together (dark purple = strongest).\n"
+                            + "• PD & Barcodes: Points/bars further from the diagonal/longer bars = true signal (not noise).");
         });
     }
 

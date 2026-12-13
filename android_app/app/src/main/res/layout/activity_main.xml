@@ -104,12 +104,26 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
             android:layout_margin="10dp"
-            android:background="#AA0D1117"
+            android:background="#BB0D1117"
             android:paddingHorizontal="10dp"
             android:paddingVertical="6dp"
-            android:text="H0: 0 | H1: 0 | 0.0 ms"
+            android:text="● H0: 0  ▲ H1: 0  |  0.0 ms"
             android:textColor="#7EE787"
             android:textSize="12sp" />
+
+        <!-- Live Legend Pill -->
+        <TextView
+            android:id="@+id/tvLiveLegend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="10dp"
+            android:background="#BB0D1117"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="5dp"
+            android:text="○ H0=Peaks  △ H1=Loops"
+            android:textColor="#C9D1D9"
+            android:textSize="11sp" />
 
         <!-- Capture Button (Visible in Take Photo mode) -->
         <Button
@@ -126,100 +140,126 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Live Multi-Interface Bottom Panel (Heatmaps + PD + Predictions) -->
+    <!-- Live Multi-Interface Bottom Deck (Plain-English Meaning + 4 Interfaces) -->
     <LinearLayout
         android:id="@+id/liveInterfacesPanel"
         android:layout_width="match_parent"
-        android:layout_height="190dp"
+        android:layout_height="245dp"
         android:background="#161B22"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="8dp">
 
-        <!-- Interface 1: Live Filtration Heatmap -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvHeatmapLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Coupled (Φ_0.50)"
-                android:textColor="#E6EDF3"
-                android:textSize="11sp" />
-
-            <ImageView
-                android:id="@+id/ivLiveHeatmap"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="4dp"
-                android:layout_weight="1"
-                android:scaleType="fitCenter" />
-        </LinearLayout>
-
-        <!-- Interface 2: Live Persistence Diagram -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginHorizontal="4dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Live Persistence Diagram"
-                android:textColor="#E6EDF3"
-                android:textSize="11sp" />
-
-            <com.mfptda.vision.PersistenceDiagramView
-                android:id="@+id/livePdView"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="4dp"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <!-- Interface 3: Live Model Prediction & Topological Metrics -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1.1"
+        <TextView
+            android:id="@+id/tvLiveMeaning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:background="#0D1117"
-            android:orientation="vertical"
-            android:padding="8dp">
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="5dp"
+            android:text="Point camera at an object or texture for live topological analysis..."
+            android:textColor="#FFA657"
+            android:textSize="11.5sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Live Inference"
-                android:textColor="#58A6FF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvLivePrediction"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Class: --"
-                android:textColor="#F0F6FC"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+            <!-- Interface 1: Live Filtration Heatmap -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvLiveStats"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Params: --\nRank: --\nEntropy: --"
-                android:textColor="#8B949E"
-                android:textSize="11sp" />
+                <TextView
+                    android:id="@+id/tvHeatmapLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Coupled (Φ_0.50)"
+                    android:textColor="#E6EDF3"
+                    android:textSize="10.5sp" />
+
+                <ImageView
+                    android:id="@+id/ivLiveHeatmap"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="3dp"
+                    android:layout_weight="1"
+                    android:scaleType="fitCenter" />
+            </LinearLayout>
+
+            <!-- Interface 2: Live Persistence Diagram -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Persistence Diagram"
+                    android:textColor="#E6EDF3"
+                    android:textSize="10.5sp" />
+
+                <com.mfptda.vision.PersistenceDiagramView
+                    android:id="@+id/livePdView"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="3dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <!-- Interface 3: Live Model Prediction & Metrics -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1.15"
+                android:background="#0D1117"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Live Model Output"
+                    android:textColor="#58A6FF"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLivePrediction"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Class: --"
+                    android:textColor="#F0F6FC"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLiveStats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Params: --\nRank: --\nCurv: --"
+                    android:textColor="#8B949E"
+                    android:textSize="10sp" />
+            </LinearLayout>
         </LinearLayout>
+
+        <!-- Interface 4: Live Lifespan Barcode Strip -->
+        <com.mfptda.vision.PersistenceBarView
+            android:id="@+id/liveBarView"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="5dp" />
     </LinearLayout>
 
     <!-- 2D Captured Photo Multi-Analysis View (Visible after taking photo) -->
@@ -245,7 +285,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="2D Multi-Filtration Decomposition"
+                    android:text="2D Multi-Filtration Analysis"
                     android:textColor="#F0F6FC"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -263,7 +303,7 @@
             <!-- Row 1: Annotated Photo + Intensity + Curvature -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="150dp"
+                android:layout_height="140dp"
                 android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
@@ -332,17 +372,38 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Row 2: Coupled Filtration + Persistence Diagram -->
+            <!-- Row 2: Directional PHT + Coupled + Persistence Diagram -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="170dp"
+                android:layout_height="145dp"
                 android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Directional (F_dir)"
+                        android:textColor="#C9D1D9"
+                        android:textSize="11sp" />
+
+                    <ImageView
+                        android:id="@+id/ivPhotoDir"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:scaleType="fitCenter" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="6dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -364,14 +425,13 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Persistence Diagram (H0/H1)"
+                        android:text="PD (Birth vs Death)"
                         android:textColor="#C9D1D9"
                         android:textSize="11sp" />
 
@@ -383,17 +443,35 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Quantitative Report Card -->
+            <!-- Row 3: Persistence Barcode -->
+            <com.mfptda.vision.PersistenceBarView
+                android:id="@+id/photoBarView"
+                android:layout_width="match_parent"
+                android:layout_height="95dp"
+                android:layout_marginTop="10dp" />
+
+            <!-- Quantitative Report & Plain-English Meaning Card -->
             <TextView
                 android:id="@+id/tvPhotoReport"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="#161B22"
                 android:padding="12dp"
                 android:text="Report loading..."
                 android:textColor="#E6EDF3"
-                android:textSize="13sp" />
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/tvPhotoExplainGuide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#161B22"
+                android:padding="12dp"
+                android:text="Guide loading..."
+                android:textColor="#C9D1D9"
+                android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 
