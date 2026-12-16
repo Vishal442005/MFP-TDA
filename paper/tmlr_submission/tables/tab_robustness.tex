@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\caption{Regime C zero-shot distribution-shift robustness (mean AURC across datasets, clean-trained models tested without corruption augmentation over five severity levels).}
+\label{tab:robustness}
+\scriptsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccccr}
+\toprule
+Method & Gaussian & Rician & Speckle & Elastic & Rotation & Salt\&Pepper & Mean AURC \\
+\midrule
+HOG-SVM & 0.656 & 0.666 & 0.707 & 0.839 & 0.742 & 0.700 & 0.718 \\
+Single-TDA & 0.550 & 0.570 & 0.565 & 0.735 & 0.726 & 0.515 & 0.610 \\
+WECT & 0.569 & 0.577 & 0.572 & 0.744 & 0.719 & 0.564 & 0.624 \\
+ResNet-18 & 0.770 & 0.797 & 0.767 & \textbf{0.858} & \textbf{0.831} & 0.720 & 0.790 \\
+ViT-Tiny & \textbf{0.823} & \textbf{0.821} & \textbf{0.825} & 0.835 & 0.821 & \textbf{0.820} & 0.824 \\
+\midrule
+MFP-TDA (SparseMLP) & 0.698 & 0.724 & 0.706 & 0.821 & 0.791 & 0.599 & 0.723 \\
+MFP-TDA (TPMC) & 0.758 & 0.769 & 0.758 & 0.804 & 0.799 & 0.726 & 0.769 \\
+MFP-TDA (TPMC++) & 0.738 & 0.756 & 0.744 & 0.792 & 0.777 & 0.674 & 0.747 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
