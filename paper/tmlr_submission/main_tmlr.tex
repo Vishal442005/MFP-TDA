@@ -12,11 +12,20 @@
 \usepackage{microtype}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage{subcaption}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
 \usepackage{float}
 \usepackage{hyperref}
 \usepackage{url}
 
 \graphicspath{{figures/}}
+
+\setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{6pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
+\renewcommand{\arraystretch}{0.88}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{definition}{Definition}
@@ -141,20 +150,21 @@ Sample-$L_2$-normalize per channel and classify with calibrated TPMC++ (or Spars
 \subsection{Step-by-Step Pixel-Level Walkthrough on a Dataset Image}
 \label{subsec:pixel_walkthrough}
 
-To clarify how pixel intensities are transformed into topological invariants without convolutional filters, Fig.~\ref{fig:pixel_walkthrough} traces a real malignant $64\times 64$ \texttt{BreastMNIST} ultrasound scan through all six computational stages:
+To clarify how pixel intensities are transformed into topological invariants without convolutional filters, Fig.~\ref{fig:pixel_walkthrough} traces a real malignant $64\times 64$ \texttt{BreastMNIST} ultrasound scan visually through all six stages:
 \begin{enumerate}
-    \item \textbf{Input Pixel Lattice (Step 1):} Each pixel $(r,c) \in \{0,\dots,63\}^2$ holds an integer intensity normalized to $I_{\mathrm{lum}}(r,c) \in [0,1]$ and smoothed with Gaussian scale $\sigma_{\mathrm{pre}} = 0.85$ to suppress speckle. For instance, inside the dark hypoechoic lesion core at $(56,12)$, neighboring pixels take low values $[0.03, 0.03, 0.03]$, whereas surrounding breast parenchyma ranges between $0.45$ and $0.85$.
-    \item \textbf{Bidirectional Intensity Mapping (Step 2):} Every pixel is assigned a scalar filtration height $f_{\mathrm{int}}^+(r,c) = 1 - I_{\mathrm{lum}}(r,c)$. Dark lesion pixels ($I_{\mathrm{lum}} \approx 0.03$) receive high values ($0.97$), whereas bright tissue boundaries enter the sublevel complex early ($f_{\mathrm{int}}^+ \approx 0.15$).
-    \item \textbf{Structure-Tensor Coherence at Each Pixel (Step 3):} Centered finite differences $\nabla_\rho I$ yield a $2\times 2$ structure tensor $J_\rho(r,c)$ over each pixel's $3\times 3$ neighborhood. Pixels along sharp lesion walls exhibit dominant directional variance ($\lambda_1 \gg \lambda_2$), producing high coherence $\kappa$ and low $f_{\mathrm{curv}}(r,c) = 1 - \tanh(4\kappa)$ (dark blue/teal ridges in Step 3), independent of global brightness.
-    \item \textbf{Directional Height Sweep (Step 4):} For each angle $\theta_k$ (e.g., $\theta = 45^\circ$), foreground pixels with $I_{\mathrm{lum}}(r,c) > \tau$ are ordered by projection $\langle \tilde{x}, v_\theta \rangle$, while dark background pixels receive penalty $M(1-s(x))$ so directional shape is swept cleanly before background merging.
-    \item \textbf{Radon-Coupled Pixel Binding (Step 5):} At each pixel $(r,c)$, $f_{\mathrm{coupled},0.50}^+(r,c) = 0.5 f_{\mathrm{int}}^+(r,c) + 0.5 f_{\mathrm{curv}}(r,c)$ averages brightness and edge coherence, ensuring that only regions combining high contrast \emph{and} strong boundary anisotropy form deep persistence wells.
-    \item \textbf{Lower-Star Cubical Persistence \& Pixel Localization (Step 6):} Pixels are sorted in ascending order of $f_{\mathrm{coupled},0.50}^+$. As the filtration threshold $t$ rises, local minima create $H_0$ connected components (red circles) and merging saddles/enclosed rings create and annihilate $H_1$ loops (cyan triangles). Recording the exact pixel coordinates $(r,c)$ of each birth and death maps the persistence diagram directly back onto anatomical structures without bounding-box supervision.
+    \setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Input Lattice (Step 1):} Each pixel $(r,c)$ is normalized to $[0,1]$ and smoothed ($\sigma_{\mathrm{pre}}=0.85$); the zoomed $4\times 4$ boundary patch shows raw intensity transitions from $0.02$ (dark core) to $0.13$ (wall).
+    \item \textbf{Intensity Level Sets (Step 2):} $f_{\mathrm{int}}^+(r,c) = 1 - I_{\mathrm{lum}}(r,c)$ orders bright tissue walls into early sublevel sets ($t\approx 0.25$--$0.55$) before the dark core ($t\ge 0.80$).
+    \item \textbf{Structure-Tensor Coherence (Step 3):} Gradient vectors $\nabla_\rho I$ (white arrows) yield eigenvalues $\lambda_1 \gg \lambda_2$ along sharp lesion walls, creating low $f_{\mathrm{curv}}$ valleys (teal) independent of brightness.
+    \item \textbf{Directional PHT Sweep (Step 4):} Foreground pixels sweep along $\theta=45^\circ$ (red arrow, dashed wavefronts) while dark background pixels are deferred by $M(1-s(x))$.
+    \item \textbf{Radon-Coupled Binding (Step 5):} Averaging $0.5 f_{\mathrm{int}}^+ + 0.5 f_{\mathrm{curv}}$ binds lesion intensity and edge coherence into unified persistence wells.
+    \item \textbf{Cubical $H_0/H_1$ \& PD (Step 6):} Sorting pixels yields nested complexes $\mathcal{K}_t$ (green $t=0.55$ contour), recording exact birth/death pixels $(r,c)$ for $H_0$ (red) and $H_1$ (cyan) alongside the persistence diagram inset.
 \end{enumerate}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{pixel_walkthrough_breastmnist.pdf}
-\caption{Step-by-step pixel-level walkthrough of MFP-TDA on a real $64\times 64$ \texttt{BreastMNIST} ultrasound scan, tracing pixel values from the normalized lattice (Step 1) through intensity, curvature, directional PHT, and coupled filtrations (Steps 2--5) to critical $H_0/H_1$ pixel localization (Step 6).}
+\includegraphics[width=0.78\textwidth]{pixel_walkthrough_breastmnist.pdf}
+\caption{Visual pixel-to-topology walkthrough on a real $64\times 64$ \texttt{BreastMNIST} scan across all six stages.}
 \label{fig:pixel_walkthrough}
 \end{figure}
 
@@ -219,13 +229,13 @@ Table~\ref{tab:main_benchmark} summarizes 5-fold stratified cross-validation AUR
 \centering
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\includegraphics[width=0.95\linewidth]{cd_diagram.pdf}
+\includegraphics[width=0.88\linewidth]{cd_diagram.pdf}
 \caption{Friedman--Nemenyi Critical Difference diagram across all seven datasets ($\alpha=0.05$).}
 \label{fig:cd}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\includegraphics[width=0.95\linewidth]{pareto_efficiency.pdf}
+\includegraphics[width=0.88\linewidth]{pareto_efficiency.pdf}
 \caption{Mean cross-domain AUROC versus trainable parameter complexity ($\log_{10}$ scale).}
 \label{fig:pareto}
 \end{minipage}
@@ -241,13 +251,13 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \centering
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\includegraphics[width=0.95\linewidth]{scarcity_breastmnist.pdf}
+\includegraphics[width=0.88\linewidth]{scarcity_breastmnist.pdf}
 \caption{Regime B label-scarcity trajectory on deduplicated \texttt{BreastMNIST} across $k \in \{5, 10, 20, 50\}$ shots per class.}
 \label{fig:scarcity}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\includegraphics[width=0.95\linewidth]{robust_breastmnist.pdf}
+\includegraphics[width=0.88\linewidth]{robust_breastmnist.pdf}
 \caption{Regime C zero-shot corruption degradation curves across six clinical and geometric shifts on \texttt{BreastMNIST}.}
 \label{fig:robust}
 \end{minipage}
@@ -258,7 +268,7 @@ Figure~\ref{fig:overlay} illustrates zero-shot topological localization via crit
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{overlay_all_datasets.pdf}
+\includegraphics[width=0.76\textwidth]{overlay_all_datasets.pdf}
 \caption{Unsupervised topological explainability overlays across representative samples from all seven datasets: \texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, and \texttt{RetinaMNIST} (from MedMNIST v2~\citep{yang2023medmnist}), \texttt{EuroSAT}~\citep{helber2019eurosat}, and \texttt{Fashion-MNIST}~\citep{xiao2017fashion}. Top row: input images with critical $H_0$ births (red circles) and $H_1$ loops (cyan triangles); bottom row: coupled intensity--curvature filtrations ($\Phi_{0.50}$).}
 \label{fig:overlay}
 \end{figure}
@@ -273,7 +283,10 @@ On clean full-data natural or high-contrast X-ray benchmarks, \texttt{HOG-SVM} l
 \subsubsection*{Broader Impact Statement}
 This work presents a convolution-free, mathematically grounded topological image classification framework that improves interpretability via pixel-level $H_0/H_1$ birth--death localization and reduces parameter and data requirements in label-scarce medical and remote-sensing settings. As with all automated diagnostic tools, clinical deployment should complement rather than replace domain expert review.
 
+{\small
+\setlength{\bibsep}{2pt}
 \bibliographystyle{tmlr}
 \bibliography{refs}
+}
 
 \end{document}
