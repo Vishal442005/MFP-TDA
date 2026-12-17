@@ -1,0 +1,53 @@
+\begin{table*}[t]
+\centering
+\caption{Statistical audit comparing \textbf{MFP-TDA (TPMC++)} against baselines (Nadeau--Bengio test with Holm--Bonferroni $p_{\mathrm{Holm}}$, and Bayesian ROPE for $\Delta \in [-0.01, +0.01]$).}
+\label{tab:stats_rope}
+\scriptsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr}
+\toprule
+Dataset & Comparator & $\Delta$ AUROC & $p_{\mathrm{Holm}}$ & $P(\mathrm{Ours} > \text{Cmp})$ & $P(\mathrm{ROPE})$ & $P(\mathrm{Cmp} > \mathrm{Ours})$ \\
+\midrule
+Breast & ResNet-18 & -0.052 & 0.8237 & 0.073 & 0.072 & 0.855 \\
+ & SLIC-GAT & +0.097 & 0.0021 & 1.000 & 0.000 & 0.000 \\
+ & Single-TDA & +0.039 & 0.8237 & 0.795 & 0.121 & 0.084 \\
+ & ViT-Tiny & +0.072 & 0.6386 & 0.913 & 0.040 & 0.047 \\
+ & WECT & +0.083 & 0.0947 & 0.986 & 0.011 & 0.003 \\
+\midrule
+Derma & ResNet-18 & +0.014 & 1.0000 & 0.535 & 0.180 & 0.285 \\
+ & SLIC-GAT & +0.012 & 1.0000 & 0.542 & 0.290 & 0.169 \\
+ & Single-TDA & +0.179 & 0.0000 & 1.000 & 0.000 & 0.000 \\
+ & ViT-Tiny & -0.022 & 1.0000 & 0.067 & 0.194 & 0.739 \\
+ & WECT & +0.151 & 0.0001 & 1.000 & 0.000 & 0.000 \\
+\midrule
+EuroSAT & ResNet-18 & -0.049 & 0.0018 & 0.000 & 0.000 & 0.999 \\
+ & SLIC-GAT & +0.049 & 0.0001 & 1.000 & 0.000 & 0.000 \\
+ & Single-TDA & -0.006 & 1.0000 & 0.015 & 0.721 & 0.263 \\
+ & ViT-Tiny & -0.009 & 1.0000 & 0.059 & 0.488 & 0.454 \\
+ & WECT & +0.090 & 0.0000 & 1.000 & 0.000 & 0.000 \\
+\midrule
+F-MNIST & ResNet-18 & -0.212 & 0.0000 & 0.000 & 0.000 & 1.000 \\
+ & SLIC-GAT & -0.071 & 0.0001 & 0.000 & 0.000 & 1.000 \\
+ & Single-TDA & +0.065 & 0.0004 & 1.000 & 0.000 & 0.000 \\
+ & ViT-Tiny & -0.141 & 0.0004 & 0.000 & 0.000 & 1.000 \\
+ & WECT & -0.076 & 0.0002 & 0.000 & 0.000 & 1.000 \\
+\midrule
+Path & ResNet-18 & -0.054 & 0.0051 & 0.000 & 0.001 & 0.999 \\
+ & SLIC-GAT & +0.065 & 0.0067 & 0.998 & 0.002 & 0.000 \\
+ & Single-TDA & -0.001 & 0.9487 & 0.232 & 0.495 & 0.273 \\
+ & ViT-Tiny & -0.054 & 0.0165 & 0.001 & 0.003 & 0.996 \\
+ & WECT & +0.079 & 0.0000 & 1.000 & 0.000 & 0.000 \\
+\midrule
+Pneumo & ResNet-18 & -0.027 & 0.3415 & 0.018 & 0.093 & 0.889 \\
+ & SLIC-GAT & +0.075 & 0.0013 & 1.000 & 0.000 & 0.000 \\
+ & Single-TDA & +0.091 & 0.0001 & 1.000 & 0.000 & 0.000 \\
+ & ViT-Tiny & +0.026 & 0.4710 & 0.828 & 0.135 & 0.037 \\
+ & WECT & +0.046 & 0.0017 & 0.999 & 0.001 & 0.000 \\
+\midrule
+Retina & ResNet-18 & -0.078 & 0.1946 & 0.017 & 0.018 & 0.965 \\
+ & SLIC-GAT & -0.055 & 0.0561 & 0.001 & 0.011 & 0.988 \\
+ & Single-TDA & +0.052 & 0.1142 & 0.973 & 0.024 & 0.003 \\
+ & ViT-Tiny & -0.100 & 0.0065 & 0.000 & 0.000 & 0.999 \\
+ & WECT & +0.053 & 0.1329 & 0.966 & 0.029 & 0.005 \\
+\bottomrule
+\end{tabular*}
+\end{table*}

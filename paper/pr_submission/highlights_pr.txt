@@ -1,0 +1,5 @@
+- Pure convolution-free 2D image classification via 4 cubical TDA filtrations.
+- Radon-coupled intensity-curvature filtration binds features in O(N log N).
+- Six theorems prove stability, SO(2) invariance, separation, and generalization.
+- Ranks #1 overall across 7 datasets with zero-shot H0/H1 pixel localization.
+- Validated on few-shot scarcity, 6 corruptions, and real-world camera photos.

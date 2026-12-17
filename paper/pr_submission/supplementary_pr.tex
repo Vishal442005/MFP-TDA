@@ -1,0 +1,124 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+
+\setlength{\textfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{6pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\begin{document}
+
+\begin{center}
+    {\Large \textbf{Supplementary Material: Extended Evaluation on Unreferenced Real-World Camera Captures}} \\[0.5em]
+    {\normalsize Accompanying: \textit{Pure Topological 2D Image Classification via Multi-Filtration Cubical Persistent Homology} (Pattern Recognition)} \\[0.3em]
+    {\small Vishal Chandel \quad (\href{mailto:chandelvishal445@gmail.com}{chandelvishal445@gmail.com})} \\
+    {\small Department of Electronics and Communication Engineering, Jawaharlal Nehru Government Engineering College, Sundernagar, Mandi, Himachal Pradesh, India}
+\end{center}
+
+\vspace{0.3em}
+\hrule
+\vspace{0.7em}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\section{Unreferenced Real-World Camera Evaluation Protocol}
+To validate MFP-TDA outside curated benchmark datasets (\texttt{MedMNIST v2}, \texttt{EuroSAT}, \texttt{Fashion-MNIST}), five unreferenced real-world indoor camera images were captured under challenging low-light, specular glare, and cluttered geometric conditions: (1) \textbf{Real-1 (Person \& Ceiling)}, (2) \textbf{Real-2 (Held Notebook)}, (3) \textbf{Real-3 (Room \& Wardrobe)}, (4) \textbf{Real-4 (Window \& Wall)}, and (5) \textbf{Real-5 (Fan \& Glare)}. MFP-TDA was evaluated alongside \textbf{Single-TDA}, \textbf{WECT}, \textbf{HOG-SVM}, \textbf{LBP-RF}, \textbf{SLIC-GAT}, and \textbf{ImageNet-Pretrained ResNet-18}, measuring per-image topological invariants (Table~\ref{tab:pr_rw_per_image}), exact invariance under $90^\circ$ rotation and Gaussian sensor noise ($\sigma = 12/255$, Table~\ref{tab:pr_rw_invariance}), and per-image side-by-side visual comparisons (Figs.~\ref{fig:pr_rw_1}--\ref{fig:pr_rw_5}).
+
+\begin{table}[!ht]
+\centering
+\caption{Per-image results on the 5 unreferenced real-world camera captures: MFP-TDA coupled Betti counts ($\beta_0, \beta_1$), total/max persistence, extraction time, and zero-shot ImageNet-pretrained \texttt{ResNet-18} top-1 output.}
+\label{tab:pr_rw_per_image}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccl}
+\toprule
+Image & $\beta_0$ & $\beta_1$ & Total Pers. & Max Pers. & MFP Time & Pretrained ResNet-18 Top-1 (Conf.) \\
+\midrule
+Real-1 (Person \& Ceiling) & 12 & 6 & 1.702 & 0.577 & 70.9 ms & \texttt{harmonica} (27.9\%) \\
+Real-2 (Held Notebook) & 12 & 6 & 1.595 & 0.550 & 86.8 ms & \texttt{lab coat} (20.2\%) \\
+Real-3 (Room \& Wardrobe) & 10 & 2 & 0.917 & 0.476 & 88.9 ms & \texttt{medicine chest} (6.3\%) \\
+Real-4 (Window \& Wall) & 10 & 7 & 1.328 & 0.603 & 100.6 ms & \texttt{medicine chest} (4.3\%) \\
+Real-5 (Fan \& Glare) & 3 & 1 & 0.711 & 0.618 & 91.4 ms & \texttt{plunger} (19.2\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Mean feature cosine similarity under $90^\circ$ rotation and Gaussian sensor noise ($\sigma = 12$) across the 5 real-world captures, alongside feature dimensionality and extraction latency.}
+\label{tab:pr_rw_invariance}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & $90^\circ$ Rotation Cosine & Noise ($\sigma=12$) Cosine & Latency (ms/img) & Feature Dim \\
+\midrule
+\textbf{MFP-TDA (Ours)} & \textbf{1.000} & 0.792 & 87.7 ms & 21,600 \\
+Single-TDA & \textbf{1.000} & 0.967 & 4.8 ms & 500 \\
+WECT & \textbf{1.000} & 0.953 & 247.4 ms & 160 \\
+HOG-SVM & 0.445 & 0.751 & 2.4 ms & 1,764 \\
+LBP-RF & \textbf{1.000} & 0.440 & 2.8 ms & 18 \\
+SLIC-GAT & \textbf{1.000} & \textbf{0.985} & 393.1 ms & 9 \\
+Pretrained-ResNet18 & 0.823 & 0.827 & 378.3 ms & 512 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Detailed Figure-by-Figure Comparison Across All Models}
+Figures~\ref{fig:pr_rw_1}--\ref{fig:pr_rw_5} present 10-panel side-by-side comparisons: the \textbf{top row} displays MFP-TDA's input overlay ($H_0$ red circles, $H_1$ cyan triangles), scalar intensity $\Phi_{\mathrm{sup}}$ (\texttt{Single-TDA}), structure-tensor curvature $\Phi_\kappa$, coupled field $\Phi_{0.50}$, and coupled persistence diagram; the \textbf{bottom row} displays \texttt{WECT} (8-angle Euler curves), \texttt{HOG-SVM} (gradient cells), \texttt{LBP-RF} (3$\times$3 texture codes), \texttt{SLIC-GAT} (32-superpixel graph), and \texttt{ResNet-18} (gradient saliency + top-1 prediction).
+\begin{itemize}
+    \item \textbf{Real-1 (Person \& Ceiling, Fig.~\ref{fig:pr_rw_1}):} MFP-TDA detects $\beta_0=12$ components and $\beta_1=6$ loops along the sweater neckline and ceiling grid. \texttt{Single-TDA} ($\Phi_{\mathrm{sup}}$) blurs the dark sweater into the background, whereas $\Phi_\kappa$ sharply delineates the silhouette; \texttt{LBP-RF} amplifies wall noise, \texttt{HOG-SVM} relies on orientation-sensitive cells ($0.445$ rotation cosine), and \texttt{ResNet-18} misclassifies as \texttt{harmonica} ($27.9\%$).
+    \item \textbf{Real-2 (Held Notebook, Fig.~\ref{fig:pr_rw_2}):} MFP-TDA isolates the bright notebook ($\beta_0=12, \beta_1=6$) with $\Phi_\kappa$ tracing its rectangular perimeter and sweater stripes, whereas \texttt{Single-TDA} merges the notebook into the wall and \texttt{ResNet-18} predicts \texttt{lab coat} ($20.2\%$).
+    \item \textbf{Real-3 (Room \& Wardrobe, Fig.~\ref{fig:pr_rw_3}):} Under dim lighting, $\Phi_\kappa$ recovers the door frame and wardrobe mirror ($\beta_0=10, \beta_1=2$) while \texttt{Single-TDA} flattens the wall gradient and \texttt{ResNet-18} fails at $6.3\%$ confidence (\texttt{medicine chest}).
+    \item \textbf{Real-4 (Window \& Wall, Fig.~\ref{fig:pr_rw_4}):} MFP-TDA captures $\beta_1=7$ enclosed loops matching the multi-pane wooden window grid ($\text{Max Pers.}=0.603$), whereas \texttt{SLIC-GAT} merges panes across edges and \texttt{ResNet-18} predicts \texttt{medicine chest} ($4.3\%$).
+    \item \textbf{Real-5 (Fan \& Glare, Fig.~\ref{fig:pr_rw_5}):} Strong ceiling glare on the right saturates \texttt{Single-TDA} ($\Phi_{\mathrm{sup}}$) and \texttt{LBP-RF}. MFP-TDA's \textbf{Curvature ($\Phi_\kappa$)} remains invariant to the illumination gradient, cleanly isolating all three fan blades and ceiling tiles ($\beta_0=3, \beta_1=1, \text{Max Pers.}=0.618$), while \texttt{ResNet-18} misclassifies the fan as \texttt{plunger} ($19.2\%$).
+\end{itemize}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\textwidth]{real_world_compare_1.pdf}
+\caption{\textbf{Real-1 (Person \& Ceiling):} MFP-TDA ($\beta_0=12, \beta_1=6$, top) vs.\ all existing comparator models (bottom).}
+\label{fig:pr_rw_1}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\textwidth]{real_world_compare_2.pdf}
+\caption{\textbf{Real-2 (Held Notebook):} MFP-TDA ($\beta_0=12, \beta_1=6$, top) vs.\ all existing comparator models (bottom).}
+\label{fig:pr_rw_2}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\textwidth]{real_world_compare_3.pdf}
+\caption{\textbf{Real-3 (Room \& Wardrobe):} MFP-TDA ($\beta_0=10, \beta_1=2$, top) vs.\ all existing comparator models (bottom).}
+\label{fig:pr_rw_3}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\textwidth]{real_world_compare_4.pdf}
+\caption{\textbf{Real-4 (Window \& Wall):} MFP-TDA ($\beta_0=10, \beta_1=7$, top) vs.\ all existing comparator models (bottom).}
+\label{fig:pr_rw_4}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\textwidth]{real_world_compare_5.pdf}
+\caption{\textbf{Real-5 (Fan \& Glare):} MFP-TDA ($\beta_0=3, \beta_1=1$, top) vs.\ all existing comparator models (bottom).}
+\label{fig:pr_rw_5}
+\end{figure}
+
+\end{document}
