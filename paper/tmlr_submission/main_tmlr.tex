@@ -266,7 +266,7 @@ Table~\ref{tab:scarcity} and Fig.~\ref{fig:scarcity} track sample efficiency und
 \subsection{Unsupervised Spatial Localization Across All Seven Datasets}
 Figure~\ref{fig:overlay} illustrates zero-shot topological localization via critical cubical $H_0$ births and $H_1$ loop deaths on representative samples from all seven benchmark datasets---specifically the five biomedical cohorts from MedMNIST v2~\citep{yang2023medmnist} (\texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, \texttt{RetinaMNIST}), satellite imagery from \texttt{EuroSAT}~\citep{helber2019eurosat}, and grayscale apparel from \texttt{Fashion-MNIST}~\citep{xiao2017fashion}---achieving a $1.000$ combined top-$k$ hit rate across 80 lesion phantoms versus $0.325$ random and $0.288$ center priors. Extended 7-axis ablations, `SWK-SVM`/pretrained hybrid comparisons, and real-world unreferenced camera evaluations are detailed in the Supplementary Material.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{overlay_all_datasets.pdf}
 \caption{Unsupervised topological explainability overlays across representative samples from all seven datasets: \texttt{BreastMNIST}, \texttt{DermaMNIST}, \texttt{PathMNIST}, \texttt{PneumoniaMNIST}, and \texttt{RetinaMNIST} (from MedMNIST v2~\citep{yang2023medmnist}), \texttt{EuroSAT}~\citep{helber2019eurosat}, and \texttt{Fashion-MNIST}~\citep{xiao2017fashion}. Top row: input images with critical $H_0$ births (red circles) and $H_1$ loops (cyan triangles); bottom row: coupled intensity--curvature filtrations ($\Phi_{0.50}$).}
@@ -284,7 +284,7 @@ On clean full-data natural or high-contrast X-ray benchmarks, \texttt{HOG-SVM} l
 This work presents a convolution-free, mathematically grounded topological image classification framework that improves interpretability via pixel-level $H_0/H_1$ birth--death localization and reduces parameter and data requirements in label-scarce medical and remote-sensing settings. As with all automated diagnostic tools, clinical deployment should complement rather than replace domain expert review.
 
 {\footnotesize
-\setlength{\bibsep}{1pt}
+\setlength{\bibsep}{0pt}
 \bibliographystyle{tmlr}
 \bibliography{refs}
 }
